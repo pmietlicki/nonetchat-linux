@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "sdk": {
+    "url": "https://github.com/webrtc-sdk/libwebrtc.git",
+    "revision": "070aa6d763c16027ba53c0965107658c837a4dae",
+    "files": {
+      "src/rtc_peerconnection_factory_impl.cc": "787bbcb30db787b9fcdafd69da857451ec6f39bbe665a7e3302a749651c1addb",
+      "src/rtc_peerconnection_factory_impl.h": "890f83a7bcda5664fcf23afb0a4c60f426f2c7c690469af3e638ef93c9eafdf9",
+      "build/libwebrtc_linux_build.sh": "288ca25564d6b636ad19e2fe0e4250606b926b0aa8da8f196a1fa2d5111341df",
+      "build/.gclient": "6b964dffc846a68b1e63a49a5c0da5d480f39c11270ad23c950c85d361d9fb5f",
+      "BUILD.gn": "13411efd65322383df37e21ede1be6db3818229f3069cdd3f58778a6bed7a0b1"
+    },
+    "patches": {
+      "custom_audio_source_m150.patch": "e83a022cd1df489bcbc58a75aa107f5f46fa27f61bb922082704cfdffe3916f8",
+      "add_libwebrtc_build_target.patch": "12fb714745340d96ed04e92c6837664b40748129f28080c97062a32399350519",
+      "fix_desktop_capture_compile.patch": "37514f68c9360ff6c8272321ef5dcf5cf2861ca5fe10e16238676eb9bc6b85cb"
+    }
+  },
+  "core": {
+    "url": "https://github.com/webrtc-sdk/webrtc.git",
+    "revision": "a545de45259b47dfac5f3635863e47cb601f1bb2"
+  },
+  "depot_tools": {
+    "url": "https://chromium.googlesource.com/chromium/tools/depot_tools.git",
+    "revision": "b52fe87d04af61df3dd07748ff2c2c0b649dca09"
+  },
+  "custom_vars": {
+    "checkout_instrumented_libraries": false,
+    "checkout_clang_coverage_tools": false,
+    "checkout_clangd": false,
+    "checkout_clang_tidy": false,
+    "checkout_fuchsia": false
+  },
+  "gn_args": {
+    "is_debug": false,
+    "target_os": "linux",
+    "rtc_enable_protobuf": false,
+    "treat_warnings_as_errors": false,
+    "use_llvm_libatomic": false,
+    "use_custom_libcxx": true,
+    "use_custom_libcxx_for_host": true,
+    "use_clang_modules": false,
+    "rtc_include_tests": true,
+    "rtc_build_tools": false,
+    "rtc_build_examples": false,
+    "rtc_libvpx_build_vp9": true,
+    "enable_libaom": true,
+    "is_component_build": false,
+    "enable_stripping": true,
+    "rtc_use_h264": false,
+    "rtc_use_h265": false,
+    "rtc_use_pipewire": true,
+    "symbol_level": 0,
+    "enable_iterator_debugging": false,
+    "use_rtti": true,
+    "rtc_use_x11": true,
+    "use_siso": false,
+    "use_remoteexec": false
+  }
+}

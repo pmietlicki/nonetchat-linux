@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "ffmpeg": {
+    "version": "9.0.2",
+    "url": "https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz",
+    "archive": "ffmpeg-9.0.2.tar.xz",
+    "sha256": "8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e",
+    "bytes": 12040788,
+    "root": "ffmpeg-9.0.2",
+    "configure": [
+      "--disable-everything", "--disable-autodetect", "--disable-programs",
+      "--disable-doc", "--disable-debug", "--disable-network", "--disable-gpl",
+      "--disable-nonfree", "--enable-shared", "--disable-static",
+      "--disable-avdevice", "--disable-avfilter", "--enable-swresample", "--enable-swscale",
+      "--enable-encoder=aac", "--enable-decoder=aac", "--enable-muxer=ipod",
+      "--enable-demuxer=mov", "--enable-parser=aac", "--enable-protocol=file",
+      "--enable-libvpx", "--enable-encoder=libvpx_vp8", "--enable-decoder=vp8",
+      "--enable-muxer=matroska", "--enable-demuxer=matroska", "--enable-parser=vp8"
+    ],
+    "libraries": {
+      "avutil": 61,
+      "avcodec": 63,
+      "avformat": 63,
+      "swresample": 7,
+      "swscale": 10
+    },
+    "notices": ["COPYING.LGPLv2.1", "LICENSE.md", "CREDITS"]
+  },
+  "vpx": {
+    "version": "1.17.0",
+    "commit": "6df3ec34557879fff673706f4a1d9fbd0f3a6f0e",
+    "url": "https://codeload.github.com/webmproject/libvpx/tar.gz/6df3ec34557879fff673706f4a1d9fbd0f3a6f0e",
+    "archive": "libvpx-1.17.0.tar.gz",
+    "sha256": "073bd6202e4c55c8cb759abbb123aecd4cc8d99f52ba27af790178cfb1108423",
+    "bytes": 5675704,
+    "root": "libvpx-6df3ec34557879fff673706f4a1d9fbd0f3a6f0e",
+    "configure": [
+      "--enable-shared", "--disable-static", "--disable-examples", "--disable-tools",
+      "--disable-docs", "--disable-unit-tests", "--disable-webm-io", "--disable-libyuv",
+      "--enable-vp8", "--disable-vp9"
+    ],
+    "libraries": {"vpx": 12},
+    "notices": ["LICENSE", "PATENTS", "AUTHORS"]
+  }
+}

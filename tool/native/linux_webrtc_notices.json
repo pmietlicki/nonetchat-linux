@@ -1,0 +1,285 @@
+{
+  "version": 1,
+  "inventorySource": {
+    "revision": "a545de45259b47dfac5f3635863e47cb601f1bb2",
+    "path": "tools_webrtc/libs/generate_licenses.py",
+    "sha256": "fb5f0da07675b140f2d2375b56085ddd4d3f3777039fef8e1155648d9c59d593"
+  },
+  "basis": "Manual inventory of //libwebrtc GN dependency closure (Linux x64, H264/H265 disabled); compiler-rt and libunwind added for the compiler runtime. Review arm64 assembly before distribution. Original texts only; no licence policy gate.",
+  "notices": [
+    {
+      "component": "sdk",
+      "root": "sdk",
+      "files": {
+        "LICENSE": {
+          "sha256": "5b22e252fcf23d0e5c1a69a62881b898989d37da3815cab668704388f925ff30",
+          "bytes": 1090
+        }
+      }
+    },
+    {
+      "component": "webrtc",
+      "root": "core",
+      "files": {
+        "LICENSE": {
+          "sha256": "ab00a482b6a3902e40211b43c5d0441962ea99b6cc7c25c0f243fa270b78d482",
+          "bytes": 1511
+        },
+        "PATENTS": {
+          "sha256": "01462e2068d1a04c2274f3389773014c14ed9bc3446b28303543bd3e3c064145",
+          "bytes": 1388
+        }
+      }
+    },
+    {
+      "component": "abseil-cpp",
+      "root": "core",
+      "files": {
+        "third_party/abseil-cpp/LICENSE": {
+          "sha256": "c79a7fea0e3cac04cd43f20e7b648e5a0ff8fa5344e644b0ee09ca1162b62747",
+          "bytes": 11361
+        }
+      }
+    },
+    {
+      "component": "boringssl",
+      "root": "core",
+      "files": {
+        "third_party/boringssl/src/LICENSE": {
+          "sha256": "827c8d8fc207c2392794eef9e00fe246f9f61fdcc132556c275be3dd8c3cd97f",
+          "bytes": 13115
+        }
+      }
+    },
+    {
+      "component": "dav1d",
+      "root": "core",
+      "files": {
+        "third_party/dav1d/LICENSE": {
+          "sha256": "2da4494d2a8b5c742afbb905b10621e40129284c977ac138e3081ed0d9d83aed",
+          "bytes": 1312
+        }
+      }
+    },
+    {
+      "component": "fft",
+      "root": "core",
+      "files": {
+        "modules/third_party/fft/LICENSE": {
+          "sha256": "6fdbabd2c95c5efc6f1e46175278239afb9343120a3022ed0e0cb04267a6aeb3",
+          "bytes": 1125
+        }
+      }
+    },
+    {
+      "component": "fiat",
+      "root": "core",
+      "files": {
+        "third_party/boringssl/src/third_party/fiat/LICENSE": {
+          "sha256": "9eacbcb81be660840c714a560a9d65ba07913db98dd4baf969f78dd499fdd60f",
+          "bytes": 638
+        }
+      }
+    },
+    {
+      "component": "g711",
+      "root": "core",
+      "files": {
+        "modules/third_party/g711/LICENSE": {
+          "sha256": "b29c8f13f91feb2dab7d6655444369fa9f29c0d7121a52dab90ff97e40343a85",
+          "bytes": 429
+        }
+      }
+    },
+    {
+      "component": "g722",
+      "root": "core",
+      "files": {
+        "modules/third_party/g722/LICENSE": {
+          "sha256": "61862327fd00d6a4deb2c1276577782c2500f4fe103e072018fc369d8e37e876",
+          "bytes": 611
+        }
+      }
+    },
+    {
+      "component": "libaom",
+      "root": "core",
+      "files": {
+        "third_party/libaom/source/libaom/LICENSE": {
+          "sha256": "4764a286d8b2faeaf42f4418e7d7a28d58fc8fd4d00a3d0a7f44b0a4099de7f2",
+          "bytes": 1316
+        }
+      }
+    },
+    {
+      "component": "libc++",
+      "root": "core",
+      "files": {
+        "third_party/libc++/src/LICENSE.TXT": {
+          "sha256": "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b",
+          "bytes": 16703
+        }
+      }
+    },
+    {
+      "component": "libc++abi",
+      "root": "core",
+      "files": {
+        "third_party/libc++abi/src/LICENSE.TXT": {
+          "sha256": "e2b35be49f7284a45b7baca8fc7b3ab7440e7902392b2528a457816b5bb2a15c",
+          "bytes": 16706
+        }
+      }
+    },
+    {
+      "component": "libjpeg_turbo",
+      "root": "core",
+      "files": {
+        "third_party/libjpeg_turbo/LICENSE.md": {
+          "sha256": "96f5b328adbb78eeaaec6980d73fd558cb1e4d62560ed615646bc3cf5e532430",
+          "bytes": 5620
+        }
+      }
+    },
+    {
+      "component": "libsrtp",
+      "root": "core",
+      "files": {
+        "third_party/libsrtp/LICENSE": {
+          "sha256": "8e19d42a1eec9561f3f347253ddf2e385c55f392f025bb0fd41b88dbf38db5ae",
+          "bytes": 1614
+        }
+      }
+    },
+    {
+      "component": "libvpx",
+      "root": "core",
+      "files": {
+        "third_party/libvpx/source/libvpx/LICENSE": {
+          "sha256": "8267348d5af1262c11d1a08de2f5afc77457755f1ac658627dd9acf71011d615",
+          "bytes": 1537
+        }
+      }
+    },
+    {
+      "component": "libyuv",
+      "root": "core",
+      "files": {
+        "third_party/libyuv/LICENSE": {
+          "sha256": "2b2cc1180c7e6988328ad2033b04b80117419db9c4c584918bbb3cfec7e9364f",
+          "bytes": 1506
+        }
+      }
+    },
+    {
+      "component": "llvm-libc",
+      "root": "core",
+      "files": {
+        "third_party/llvm-libc/src/LICENSE.TXT": {
+          "sha256": "ebcd9bbf783a73d05c53ba4d586b8d5813dcdf3bbec50265860ccc885e606f47",
+          "bytes": 15140
+        }
+      }
+    },
+    {
+      "component": "nasm",
+      "root": "core",
+      "files": {
+        "third_party/nasm/LICENSE": {
+          "sha256": "7436a7c46b6e4d969b41e1ce387885ae4ced25710662189ff2983665253729ac",
+          "bytes": 1554
+        }
+      }
+    },
+    {
+      "component": "ooura",
+      "root": "core",
+      "files": {
+        "common_audio/third_party/ooura/LICENSE": {
+          "sha256": "25b7731b70c77ecd5f3bb19303fbaa99be18860f81d44f71da670fdcd04829db",
+          "bytes": 272
+        }
+      }
+    },
+    {
+      "component": "opus",
+      "root": "core",
+      "files": {
+        "third_party/opus/src/COPYING": {
+          "sha256": "01e1167d54a096d123cf6dfbbeb19587278845c6481d2d66d545669846079551",
+          "bytes": 1945
+        }
+      }
+    },
+    {
+      "component": "perfetto",
+      "root": "core",
+      "files": {
+        "third_party/perfetto/LICENSE": {
+          "sha256": "9a682a56cffc9524dfa9b0b1c0dca9cb81a19e96d5bd0793aaf02c08a95ee7ca",
+          "bytes": 14990
+        }
+      }
+    },
+    {
+      "component": "pffft",
+      "root": "core",
+      "files": {
+        "third_party/pffft/LICENSE": {
+          "sha256": "a46200592eb193853527250da098e6bb0c75424e7a2c7db8da526c4f301c3d88",
+          "bytes": 1919
+        }
+      }
+    },
+    {
+      "component": "protobuf",
+      "root": "core",
+      "files": {
+        "third_party/protobuf/LICENSE": {
+          "sha256": "6e5e117324afd944dcf67f36cf329843bc1a92229a8cd9bb573d7a83130fea7d",
+          "bytes": 1732
+        }
+      }
+    },
+    {
+      "component": "rnnoise",
+      "root": "core",
+      "files": {
+        "third_party/rnnoise/COPYING": {
+          "sha256": "e2f59ff41d9d03adc3dcf3deff170f8c8cf4a6eb4a9b174762a7656d23200ffa",
+          "bytes": 1581
+        }
+      }
+    },
+    {
+      "component": "spl_sqrt_floor",
+      "root": "core",
+      "files": {
+        "common_audio/third_party/spl_sqrt_floor/LICENSE": {
+          "sha256": "41d791701e3e1c1073470403de7e342442d1e6a2af72681023b13a2f45f2125c",
+          "bytes": 915
+        }
+      }
+    },
+    {
+      "component": "compiler-rt",
+      "root": "core",
+      "files": {
+        "third_party/compiler-rt/src/LICENSE.TXT": {
+          "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d",
+          "bytes": 16708
+        }
+      }
+    },
+    {
+      "component": "libunwind",
+      "root": "core",
+      "files": {
+        "third_party/libunwind/src/LICENSE.TXT": {
+          "sha256": "b5efebcaca80879234098e52d1725e6d9eb8fb96a19fce625d39184b705f7b6d",
+          "bytes": 16706
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "sdks": {
+    "x86_64": {
+      "inputs": {
+        "build_linux_webrtc.py": "0a0c069c0aa0d71f925731c25bba8d178d938054b5f32898c6cc3babe0d22937",
+        "build_linux_recording.py": "b044af2c62f69b45963a1714a07a98b0bd3e9fe53d4f5d08cb9214bc804fca8f",
+        "linux_webrtc_recipe.json": "b99389623fbf38726de24dc1d7828d41a41abc7e5eade856735ba87835143413",
+        "linux_webrtc_adm.patch": "960c8a19bc652f7295e4c4f7b61ca91bdca38db2dc1582204fbfd3689b7fddee",
+        "linux_webrtc_probe.cc": "8565dcae820962011625e18f3823f97765cc06dd77388c767b96eeb6361bc103",
+        "linux_webrtc_notices.json": "bfa5030357cadeac67e05b5fa54f46b58d0b94938c90724bee2778bd725de0ea"
+      },
+      "manifest": {
+        "sha256": "7d28b0ddfecb7299b229a7b52920f0a72a1f3fabcaf0a0270b74b07973dfba01",
+        "bytes": 13997
+      },
+      "completion": {
+        "sha256": "b35df8ae96f6e3807b5ece2966700eadc4ed54891041bd31088baa16c0b15826",
+        "bytes": 107
+      },
+      "files": 82,
+      "uncompressedBytes": 22612595,
+      "archive": {
+        "sha256": "ee7b1651dabc159bbb65dc6fa3a15b2d13878e0d91151b7039fa55dc703179b9",
+        "bytes": 8125606
+      }
+    }
+  }
+}

@@ -1,0 +1,428 @@
+{
+  "files": {
+    "linux/.gitignore": {
+      "sha256": "5ded4f1a9d10d34bf6ee5beb0711d88ee2ef07b0f07ace9ed77935a246e8eb82",
+      "sourceSha256": "5ded4f1a9d10d34bf6ee5beb0711d88ee2ef07b0f07ace9ed77935a246e8eb82",
+      "transform": "copy"
+    },
+    "linux/CMakeLists.txt": {
+      "sha256": "0a83d007ea5fa586580bfaae69eb8fdb9a99d57dace69c9aab736c37272a8f08",
+      "sourceSha256": "0a83d007ea5fa586580bfaae69eb8fdb9a99d57dace69c9aab736c37272a8f08",
+      "transform": "copy"
+    },
+    "linux/flutter/CMakeLists.txt": {
+      "sha256": "787189e2623313cfee590a0b553338eb9fc68b3af922ddd77c5d39c75f989aeb",
+      "sourceSha256": "787189e2623313cfee590a0b553338eb9fc68b3af922ddd77c5d39c75f989aeb",
+      "transform": "copy"
+    },
+    "linux/flutter/generated_plugin_registrant.cc": {
+      "sha256": "cd471dd121e6a678ca81eeb037ee7b8d9b7739de2584fc2f244794dd9952e722",
+      "sourceSha256": "cd471dd121e6a678ca81eeb037ee7b8d9b7739de2584fc2f244794dd9952e722",
+      "transform": "copy"
+    },
+    "linux/flutter/generated_plugin_registrant.h": {
+      "sha256": "00f93bb5b1faefdede8f6065df327522900fb0b8efee86bacf424fd947ed14bb",
+      "sourceSha256": "00f93bb5b1faefdede8f6065df327522900fb0b8efee86bacf424fd947ed14bb",
+      "transform": "copy"
+    },
+    "linux/flutter/generated_plugins.cmake": {
+      "sha256": "f35b6f7a0351815f509d97a0643ab29121136bc56c1677845cbf13046ec97514",
+      "sourceSha256": "f35b6f7a0351815f509d97a0643ab29121136bc56c1677845cbf13046ec97514",
+      "transform": "copy"
+    },
+    "linux/native/monitor_audio_decoder.h": {
+      "sha256": "ad97372f42ef49185ba808907a3eb0f4a74aaf3c9aa387a7f95f3584e538e1e8",
+      "sourceSha256": "ad97372f42ef49185ba808907a3eb0f4a74aaf3c9aa387a7f95f3584e538e1e8",
+      "transform": "copy"
+    },
+    "linux/native/monitor_codec_main.cc": {
+      "sha256": "a2658c22359a41da475999edfb19bc8a0017f978308d8fc477eef66830bc5558",
+      "sourceSha256": "a2658c22359a41da475999edfb19bc8a0017f978308d8fc477eef66830bc5558",
+      "transform": "copy"
+    },
+    "linux/native/monitor_codec_process.cc": {
+      "sha256": "c615a10eaec1134b4d7c02cd0064ade6fe461ae565221ebdc455f3974f2caae0",
+      "sourceSha256": "c615a10eaec1134b4d7c02cd0064ade6fe461ae565221ebdc455f3974f2caae0",
+      "transform": "copy"
+    },
+    "linux/native/monitor_codec_process.h": {
+      "sha256": "17ac95050f84a488fa7736c7d2c0227fb5a60761616f2db6cf517a730c64320f",
+      "sourceSha256": "17ac95050f84a488fa7736c7d2c0227fb5a60761616f2db6cf517a730c64320f",
+      "transform": "copy"
+    },
+    "linux/native/monitor_codec_runtime.h": {
+      "sha256": "01035d41bce1a4eea11bc6f09479ae2e8461375e12d63ea15433b439410c64d1",
+      "sourceSha256": "01035d41bce1a4eea11bc6f09479ae2e8461375e12d63ea15433b439410c64d1",
+      "transform": "copy"
+    },
+    "linux/native/monitor_codec_worker.cc": {
+      "sha256": "18a45cbbaf54e2e25f59dd50115f918e94ce7a13bd53b77fb3ae62fc603a376d",
+      "sourceSha256": "18a45cbbaf54e2e25f59dd50115f918e94ce7a13bd53b77fb3ae62fc603a376d",
+      "transform": "copy"
+    },
+    "linux/native/monitor_codec_worker.h": {
+      "sha256": "f3ad325dd843008415c445edc4bf9010337d4197390668ee9dd2bc9f2eb2e083",
+      "sourceSha256": "f3ad325dd843008415c445edc4bf9010337d4197390668ee9dd2bc9f2eb2e083",
+      "transform": "copy"
+    },
+    "linux/native/monitor_container_budget.cc": {
+      "sha256": "412d46b59749f9037431e4f0d6d21f2ef50a55a4ae2115a8dc08b6c7c4409d9a",
+      "sourceSha256": "412d46b59749f9037431e4f0d6d21f2ef50a55a4ae2115a8dc08b6c7c4409d9a",
+      "transform": "copy"
+    },
+    "linux/native/monitor_container_budget.h": {
+      "sha256": "84bfc63cc904f37cda235a00793b6094d8dd3ff41e65478f23a17b5c24ed1c37",
+      "sourceSha256": "84bfc63cc904f37cda235a00793b6094d8dd3ff41e65478f23a17b5c24ed1c37",
+      "transform": "copy"
+    },
+    "linux/native/monitor_inspection_memory.h": {
+      "sha256": "7f9a88cd34b17f86af16d20278f2dd3fb4b14d072524a5607dfe254fa7ae258c",
+      "sourceSha256": "7f9a88cd34b17f86af16d20278f2dd3fb4b14d072524a5607dfe254fa7ae258c",
+      "transform": "copy"
+    },
+    "linux/native/monitor_media_decoder.h": {
+      "sha256": "98a839a5c46c709cfd6d924bd4806e99f52e9fac1eb5caf669007b2712d005ee",
+      "sourceSha256": "98a839a5c46c709cfd6d924bd4806e99f52e9fac1eb5caf669007b2712d005ee",
+      "transform": "copy"
+    },
+    "linux/native/monitor_media_inspector.cc": {
+      "sha256": "33e620795030ead516edeff01fbd8cd6b431c77979fc83f4db3df7741a141512",
+      "sourceSha256": "33e620795030ead516edeff01fbd8cd6b431c77979fc83f4db3df7741a141512",
+      "transform": "copy"
+    },
+    "linux/native/monitor_media_inspector.h": {
+      "sha256": "76fce94f2babbf61dea4f00fd90d23ed5369249abb59ccdafd135830d2da941f",
+      "sourceSha256": "76fce94f2babbf61dea4f00fd90d23ed5369249abb59ccdafd135830d2da941f",
+      "transform": "copy"
+    },
+    "linux/native/monitor_media_writer.cc": {
+      "sha256": "1a584c85564ac9e119e9678c1f4902647d4b42da4cb5883680cc6ad88be719a8",
+      "sourceSha256": "1a584c85564ac9e119e9678c1f4902647d4b42da4cb5883680cc6ad88be719a8",
+      "transform": "copy"
+    },
+    "linux/native/monitor_media_writer.h": {
+      "sha256": "be44f620be66d698dd14cfaf8a19e263b801c7a8765c21f30ceafc7636198a87",
+      "sourceSha256": "be44f620be66d698dd14cfaf8a19e263b801c7a8765c21f30ceafc7636198a87",
+      "transform": "copy"
+    },
+    "linux/native/monitor_preview_bridge_linux.cc": {
+      "sha256": "cb5624925eea1e856007595a5e6e1a1b082a489093402fa2219c3b5bd06b8afd",
+      "sourceSha256": "cb5624925eea1e856007595a5e6e1a1b082a489093402fa2219c3b5bd06b8afd",
+      "transform": "copy"
+    },
+    "linux/native/monitor_preview_bridge_linux.h": {
+      "sha256": "76c40a6332785985f278a4bc8283d98241d086d25f66cb0e459092d2f0a717e2",
+      "sourceSha256": "76c40a6332785985f278a4bc8283d98241d086d25f66cb0e459092d2f0a717e2",
+      "transform": "copy"
+    },
+    "linux/native/monitor_preview_output.cc": {
+      "sha256": "6e9ff590393e806250754ddc551ed508603679881ded95129bda3ac5ca59e369",
+      "sourceSha256": "6e9ff590393e806250754ddc551ed508603679881ded95129bda3ac5ca59e369",
+      "transform": "copy"
+    },
+    "linux/native/monitor_preview_output.h": {
+      "sha256": "e99bd76b135698f7ef6336632206478bc8d1a15f9f5c53a0c2f427419338ea74",
+      "sourceSha256": "e99bd76b135698f7ef6336632206478bc8d1a15f9f5c53a0c2f427419338ea74",
+      "transform": "copy"
+    },
+    "linux/native/monitor_preview_texture.cc": {
+      "sha256": "37a3f6e4bdb48739ed148788ec67361b834f2ef2a3c3bfcadfa1b0959e017497",
+      "sourceSha256": "37a3f6e4bdb48739ed148788ec67361b834f2ef2a3c3bfcadfa1b0959e017497",
+      "transform": "copy"
+    },
+    "linux/native/monitor_preview_texture.h": {
+      "sha256": "6e525010953f6e0473b7cc0f94c2f6224e9258f810ae7baf047232c8c9ff6851",
+      "sourceSha256": "6e525010953f6e0473b7cc0f94c2f6224e9258f810ae7baf047232c8c9ff6851",
+      "transform": "copy"
+    },
+    "linux/native/monitor_received_media.cc": {
+      "sha256": "8fc1eb026a9559194b5ae8022d2bfffdff980ac021763c95c16fbfc099cf3521",
+      "sourceSha256": "8fc1eb026a9559194b5ae8022d2bfffdff980ac021763c95c16fbfc099cf3521",
+      "transform": "copy"
+    },
+    "linux/native/monitor_received_media.h": {
+      "sha256": "5ddacae8be20cc54a0b2cdb09e6a53e177853e93f161634afdba9bebcaf1b1b3",
+      "sourceSha256": "5ddacae8be20cc54a0b2cdb09e6a53e177853e93f161634afdba9bebcaf1b1b3",
+      "transform": "copy"
+    },
+    "linux/native/monitor_received_source.cc": {
+      "sha256": "1d69fb49d0d7aa407f16da41aa48dc60318e173bb10847a9f72d321e6a812674",
+      "sourceSha256": "1d69fb49d0d7aa407f16da41aa48dc60318e173bb10847a9f72d321e6a812674",
+      "transform": "copy"
+    },
+    "linux/native/monitor_received_source.h": {
+      "sha256": "8b703499cf452c0b2279bcd652219c01db3e455fb68e6dd84dc487324edaf088",
+      "sourceSha256": "8b703499cf452c0b2279bcd652219c01db3e455fb68e6dd84dc487324edaf088",
+      "transform": "copy"
+    },
+    "linux/native/monitor_recording_bridge_linux.cc": {
+      "sha256": "620013c026f61af9bcdf04718635cb67796bf7cbdda4e64a0e39922013f0d320",
+      "sourceSha256": "620013c026f61af9bcdf04718635cb67796bf7cbdda4e64a0e39922013f0d320",
+      "transform": "copy"
+    },
+    "linux/native/monitor_recording_bridge_linux.h": {
+      "sha256": "5c8bb0f8fa9e7c4cbe78b0e47d93ec2420c9c1cb210b019d1941aa1bb83f4680",
+      "sourceSha256": "5c8bb0f8fa9e7c4cbe78b0e47d93ec2420c9c1cb210b019d1941aa1bb83f4680",
+      "transform": "copy"
+    },
+    "linux/native/monitor_recording_file.cc": {
+      "sha256": "809756e9a423e1d1767d8c7c1c830115980deb30d67224e956f5ad540c3a2d93",
+      "sourceSha256": "809756e9a423e1d1767d8c7c1c830115980deb30d67224e956f5ad540c3a2d93",
+      "transform": "copy"
+    },
+    "linux/native/monitor_recording_file.h": {
+      "sha256": "48d578096bc22f617e64823a9a1d3162904a544931bc311668f6cedcf5844ce8",
+      "sourceSha256": "48d578096bc22f617e64823a9a1d3162904a544931bc311668f6cedcf5844ce8",
+      "transform": "copy"
+    },
+    "linux/native/monitor_recording_ipc.cc": {
+      "sha256": "71b593f523788cb5ddc7aeb3a1ed1b73a50570ea0b3067823942bde6b6972e96",
+      "sourceSha256": "71b593f523788cb5ddc7aeb3a1ed1b73a50570ea0b3067823942bde6b6972e96",
+      "transform": "copy"
+    },
+    "linux/native/monitor_recording_ipc.h": {
+      "sha256": "f890ec9e636f688f6c32c5e93f54cd77bc7eb1e4e708b110cc6059ea3e62f058",
+      "sourceSha256": "f890ec9e636f688f6c32c5e93f54cd77bc7eb1e4e708b110cc6059ea3e62f058",
+      "transform": "copy"
+    },
+    "linux/native/monitor_recording_permission.h": {
+      "sha256": "fdbc7cfbdf85b7c8e57ec1e0b59667905e0566e545bfcbb7f8d22fd07183e5b5",
+      "sourceSha256": "fdbc7cfbdf85b7c8e57ec1e0b59667905e0566e545bfcbb7f8d22fd07183e5b5",
+      "transform": "copy"
+    },
+    "linux/native/monitor_recording_program.cc": {
+      "sha256": "54e8fbffad09143b1a1dc026199ddae00677e074528ccc70ccf6d70212caa6a9",
+      "sourceSha256": "54e8fbffad09143b1a1dc026199ddae00677e074528ccc70ccf6d70212caa6a9",
+      "transform": "copy"
+    },
+    "linux/native/monitor_recording_program.h": {
+      "sha256": "e585ea22422efb681417e5abb2a9839cea0e5b78a0e9029780033371f3f9cb44",
+      "sourceSha256": "e585ea22422efb681417e5abb2a9839cea0e5b78a0e9029780033371f3f9cb44",
+      "transform": "copy"
+    },
+    "linux/native/monitor_recording_support.cc": {
+      "sha256": "a0f5b414c68449c142a811744a5601b553ecc2d52fd700ba241133befd44a9e9",
+      "sourceSha256": "a0f5b414c68449c142a811744a5601b553ecc2d52fd700ba241133befd44a9e9",
+      "transform": "copy"
+    },
+    "linux/native/monitor_recording_support.h": {
+      "sha256": "25eb12ea2c147927cb85c3b5a1d87a6dfb384a515a9c4ba425ef5a60ea1e6f86",
+      "sourceSha256": "25eb12ea2c147927cb85c3b5a1d87a6dfb384a515a9c4ba425ef5a60ea1e6f86",
+      "transform": "copy"
+    },
+    "linux/native/monitor_video_decoder.h": {
+      "sha256": "4c8cda2fc5b28d43dd4cfa136650f933298263ff103af1e11449ffd9ca7fa226",
+      "sourceSha256": "4c8cda2fc5b28d43dd4cfa136650f933298263ff103af1e11449ffd9ca7fa226",
+      "transform": "copy"
+    },
+    "linux/native/monitor_video_normalizer.cc": {
+      "sha256": "fbcc00fa204c7c69e27a5b255d471de7c83999af17dd679fd9f0311a6951deba",
+      "sourceSha256": "fbcc00fa204c7c69e27a5b255d471de7c83999af17dd679fd9f0311a6951deba",
+      "transform": "copy"
+    },
+    "linux/native/monitor_video_normalizer.h": {
+      "sha256": "4ac75a94f16ba06e2e7c4ae8445194c6489d1b08a4ae112b0121ce2b62b00912",
+      "sourceSha256": "4ac75a94f16ba06e2e7c4ae8445194c6489d1b08a4ae112b0121ce2b62b00912",
+      "transform": "copy"
+    },
+    "linux/native/webrtc_dispatch.cc": {
+      "sha256": "708fa4d910e43ed4100d5dffef55ff4b65290c7f79ce021857e40671fa11e8df",
+      "sourceSha256": "708fa4d910e43ed4100d5dffef55ff4b65290c7f79ce021857e40671fa11e8df",
+      "transform": "copy"
+    },
+    "linux/native/webrtc_dispatch.h": {
+      "sha256": "642d5ed087fa019db13f0778ad8273d82534f2f6fb9eabf9cbce72e91af2a7ed",
+      "sourceSha256": "642d5ed087fa019db13f0778ad8273d82534f2f6fb9eabf9cbce72e91af2a7ed",
+      "transform": "copy"
+    },
+    "linux/native/webrtc_runtime.cc": {
+      "sha256": "489432f37f901261ecfb454c04c1866fcf1fc2aebabf985cd70eeb5ded2d3885",
+      "sourceSha256": "489432f37f901261ecfb454c04c1866fcf1fc2aebabf985cd70eeb5ded2d3885",
+      "transform": "copy"
+    },
+    "linux/native/webrtc_runtime.h": {
+      "sha256": "717f212c9444021bb17a19684cf2e6218f51a60018ea484037015b500b023cc4",
+      "sourceSha256": "717f212c9444021bb17a19684cf2e6218f51a60018ea484037015b500b023cc4",
+      "transform": "copy"
+    },
+    "linux/runner/CMakeLists.txt": {
+      "sha256": "c7b4a43f85fcc03423123766e7f08edabfd726609bd2e306e78793350842c654",
+      "sourceSha256": "c7b4a43f85fcc03423123766e7f08edabfd726609bd2e306e78793350842c654",
+      "transform": "copy"
+    },
+    "linux/runner/local_media_indicator.cc": {
+      "sha256": "1f944f41d03abc6c8162d0dac56167b6c94a737d365d90af5f51a83069eabb26",
+      "sourceSha256": "1f944f41d03abc6c8162d0dac56167b6c94a737d365d90af5f51a83069eabb26",
+      "transform": "copy"
+    },
+    "linux/runner/local_media_indicator.h": {
+      "sha256": "e2111ec0189e3c7e5c50694a394635a2846a5acbf70de4179b39d04fbce9b4ac",
+      "sourceSha256": "e2111ec0189e3c7e5c50694a394635a2846a5acbf70de4179b39d04fbce9b4ac",
+      "transform": "copy"
+    },
+    "linux/runner/local_media_presentation.cc": {
+      "sha256": "aecc5c1272931049bc69b19dae59935f6d1d24d905d480727253f71ce3623c55",
+      "sourceSha256": "aecc5c1272931049bc69b19dae59935f6d1d24d905d480727253f71ce3623c55",
+      "transform": "copy"
+    },
+    "linux/runner/local_media_presentation.h": {
+      "sha256": "0b0992c4ec4ba1b04d0606c8b2aff642d09918325c91cbaf6e53dc211333c53b",
+      "sourceSha256": "0b0992c4ec4ba1b04d0606c8b2aff642d09918325c91cbaf6e53dc211333c53b",
+      "transform": "copy"
+    },
+    "linux/runner/main.cc": {
+      "sha256": "ea23f7cdf74091d63bba29ef60486370b766157b848f0cfe62bd8b1c1695a0c1",
+      "sourceSha256": "ea23f7cdf74091d63bba29ef60486370b766157b848f0cfe62bd8b1c1695a0c1",
+      "transform": "copy"
+    },
+    "linux/runner/my_application.cc": {
+      "sha256": "58d5edd1314bdbd6ec7fc7309fdd758269cea0157c90dfec2ee3521ac8dde931",
+      "sourceSha256": "58d5edd1314bdbd6ec7fc7309fdd758269cea0157c90dfec2ee3521ac8dde931",
+      "transform": "copy"
+    },
+    "linux/runner/my_application.h": {
+      "sha256": "a044da4b485c93d0e1a79c62356b22c8856dd2bab537ffb6a9446fc905131316",
+      "sourceSha256": "a044da4b485c93d0e1a79c62356b22c8856dd2bab537ffb6a9446fc905131316",
+      "transform": "copy"
+    },
+    "linux/runner/resources/app.gresource.xml": {
+      "sha256": "c0ac95999dc659fcecdb91cf7afcd49717a7806b41a5678eda08f395482a8710",
+      "sourceSha256": "c0ac95999dc659fcecdb91cf7afcd49717a7806b41a5678eda08f395482a8710",
+      "transform": "copy"
+    },
+    "linux/runner/resources/icon.png": {
+      "sha256": "6c616f85b24ff735d70b67f88df0875e6865a968abbfeb371687e8f042898aaf",
+      "sourceSha256": "6c616f85b24ff735d70b67f88df0875e6865a968abbfeb371687e8f042898aaf",
+      "transform": "copy"
+    },
+    "native/fmp4_audio_admission.h": {
+      "sha256": "447bd10f5a3b3461a7a64fd2ebf62cae98348c664bbb02f8b78c535d3e765277",
+      "sourceSha256": "447bd10f5a3b3461a7a64fd2ebf62cae98348c664bbb02f8b78c535d3e765277",
+      "transform": "copy"
+    },
+    "native/fmp4_av_admission.h": {
+      "sha256": "9135cc911e1cf1229a622812934c1052a50c893af870e2d642d34747ae86ea9f",
+      "sourceSha256": "9135cc911e1cf1229a622812934c1052a50c893af870e2d642d34747ae86ea9f",
+      "transform": "copy"
+    },
+    "native/local_media_async_host.h": {
+      "sha256": "129de5c0df6f0718fe89454a9a3a3653081f48f7b7d7554cb7f1edbc66b15a1d",
+      "sourceSha256": "129de5c0df6f0718fe89454a9a3a3653081f48f7b7d7554cb7f1edbc66b15a1d",
+      "transform": "copy"
+    },
+    "native/local_media_ownership.h": {
+      "sha256": "4da7dc6ee31149171eba7be3d60158f212a5eb05f9f8a08982918c8b7346cddf",
+      "sourceSha256": "4da7dc6ee31149171eba7be3d60158f212a5eb05f9f8a08982918c8b7346cddf",
+      "transform": "copy"
+    },
+    "native/local_pcm_queue.h": {
+      "sha256": "77b3766a80e99151adb0c88a069edf1cd364b0d6124737769e58c2020e642fe1",
+      "sourceSha256": "77b3766a80e99151adb0c88a069edf1cd364b0d6124737769e58c2020e642fe1",
+      "transform": "copy"
+    },
+    "native/local_video_queue.h": {
+      "sha256": "c50ef08547b8fff5477e3da2094e6266897194bc6361c456c82d8e4353e36b98",
+      "sourceSha256": "c50ef08547b8fff5477e3da2094e6266897194bc6361c456c82d8e4353e36b98",
+      "transform": "copy"
+    },
+    "tool/cmake/linux_recording.cmake": {
+      "sha256": "c66dbd60a3f3e8e61502b13daa1746618a39cb2a9e8b0877bc0e0d5ab9bc6663",
+      "sourceSha256": "c66dbd60a3f3e8e61502b13daa1746618a39cb2a9e8b0877bc0e0d5ab9bc6663",
+      "transform": "copy"
+    },
+    "tool/cmake/local_media_plugins.cmake": {
+      "sha256": "7aebd35c3baf307de5f5e814a5f2129de6cdc10db9f569a753f2d800488d8fb9",
+      "sourceSha256": "7aebd35c3baf307de5f5e814a5f2129de6cdc10db9f569a753f2d800488d8fb9",
+      "transform": "copy"
+    },
+    "tool/cmake/webrtc_linux_scope.cmake": {
+      "sha256": "0f88a9d4549a765f730baa21d0f6f5bbca01acaab4a234b3b215f43d0cbf0310",
+      "sourceSha256": "0f88a9d4549a765f730baa21d0f6f5bbca01acaab4a234b3b215f43d0cbf0310",
+      "transform": "copy"
+    },
+    "tool/cmake/webrtc_linux_sdk.cmake": {
+      "sha256": "e45415bf72b7f35d7299a16fe794fbac830925fe6f7d4bab3b7cd8638b3bde30",
+      "sourceSha256": "e45415bf72b7f35d7299a16fe794fbac830925fe6f7d4bab3b7cd8638b3bde30",
+      "transform": "copy"
+    },
+    "tool/cmake/webrtc_sdk.cmake": {
+      "sha256": "68537acf780ef4f78999a547c432233c7f49a263937aa2a37e5edf0de37098d7",
+      "sourceSha256": "68537acf780ef4f78999a547c432233c7f49a263937aa2a37e5edf0de37098d7",
+      "transform": "copy"
+    },
+    "tool/cmake/webrtc_sources.cmake": {
+      "sha256": "5b302bdd9315f5e1b8e01f162726525e80dd45f690566e7882de1358b7e9d106",
+      "sourceSha256": "5b302bdd9315f5e1b8e01f162726525e80dd45f690566e7882de1358b7e9d106",
+      "transform": "copy"
+    },
+    "tool/native/build_linux_recording.py": {
+      "sha256": "b044af2c62f69b45963a1714a07a98b0bd3e9fe53d4f5d08cb9214bc804fca8f",
+      "sourceSha256": "b044af2c62f69b45963a1714a07a98b0bd3e9fe53d4f5d08cb9214bc804fca8f",
+      "transform": "copy"
+    },
+    "tool/native/build_linux_webrtc.py": {
+      "sha256": "0a0c069c0aa0d71f925731c25bba8d178d938054b5f32898c6cc3babe0d22937",
+      "sourceSha256": "0a0c069c0aa0d71f925731c25bba8d178d938054b5f32898c6cc3babe0d22937",
+      "transform": "copy"
+    },
+    "tool/native/linux_recording_probe.cc": {
+      "sha256": "8addf844edeed20c90c51784cc4e8eadfe32864f5f8b15be7a32d57f831668dd",
+      "sourceSha256": "8addf844edeed20c90c51784cc4e8eadfe32864f5f8b15be7a32d57f831668dd",
+      "transform": "copy"
+    },
+    "tool/native/linux_recording_recipe.json": {
+      "sha256": "8e6193a6bc4dbf3b51339503ec9df2681fcaa4db9b82c2bdc7bbb21b4fcac348",
+      "sourceSha256": "8e6193a6bc4dbf3b51339503ec9df2681fcaa4db9b82c2bdc7bbb21b4fcac348",
+      "transform": "copy"
+    },
+    "tool/native/linux_webrtc_adm.patch": {
+      "sha256": "960c8a19bc652f7295e4c4f7b61ca91bdca38db2dc1582204fbfd3689b7fddee",
+      "sourceSha256": "960c8a19bc652f7295e4c4f7b61ca91bdca38db2dc1582204fbfd3689b7fddee",
+      "transform": "copy"
+    },
+    "tool/native/linux_webrtc_artifact.py": {
+      "sha256": "ef5f5e60f8c45e142f1cd29af7b780f046b2d8c305a2fcd4abcdd0a5039efdb9",
+      "sourceSha256": "ef5f5e60f8c45e142f1cd29af7b780f046b2d8c305a2fcd4abcdd0a5039efdb9",
+      "transform": "copy"
+    },
+    "tool/native/linux_webrtc_artifact_pins.json": {
+      "sha256": "477c61e9cfc2d681fbbf70a75b58e05ba32ebe32b5cf7ac481f62e4dab484c02",
+      "sourceSha256": "477c61e9cfc2d681fbbf70a75b58e05ba32ebe32b5cf7ac481f62e4dab484c02",
+      "transform": "copy"
+    },
+    "tool/native/linux_webrtc_notices.json": {
+      "sha256": "bfa5030357cadeac67e05b5fa54f46b58d0b94938c90724bee2778bd725de0ea",
+      "sourceSha256": "bfa5030357cadeac67e05b5fa54f46b58d0b94938c90724bee2778bd725de0ea",
+      "transform": "copy"
+    },
+    "tool/native/linux_webrtc_probe.cc": {
+      "sha256": "8565dcae820962011625e18f3823f97765cc06dd77388c767b96eeb6361bc103",
+      "sourceSha256": "8565dcae820962011625e18f3823f97765cc06dd77388c767b96eeb6361bc103",
+      "transform": "copy"
+    },
+    "tool/native/linux_webrtc_recipe.json": {
+      "sha256": "b99389623fbf38726de24dc1d7828d41a41abc7e5eade856735ba87835143413",
+      "sourceSha256": "b99389623fbf38726de24dc1d7828d41a41abc7e5eade856735ba87835143413",
+      "transform": "copy"
+    },
+    "tool/native/package_linux_recording.py": {
+      "sha256": "e6abd67735e435697d2fe5351d3c5ae09a3bbf00cdd2456acf3de7f1e6356337",
+      "sourceSha256": "e6abd67735e435697d2fe5351d3c5ae09a3bbf00cdd2456acf3de7f1e6356337",
+      "transform": "copy"
+    },
+    "tool/native/prepare_linux_recording.py": {
+      "sha256": "0b46a724432f6665fa9ce2eca512ae5dd2affddab44c350632abc8160215aca6",
+      "sourceSha256": "0b46a724432f6665fa9ce2eca512ae5dd2affddab44c350632abc8160215aca6",
+      "transform": "copy"
+    },
+    "tool/native/prepare_linux_webrtc.py": {
+      "sha256": "648eae0ae7754d2ef444c30cada4a2a33d5c46644bbebfda2fa347d797645834",
+      "sourceSha256": "648eae0ae7754d2ef444c30cada4a2a33d5c46644bbebfda2fa347d797645834",
+      "transform": "copy"
+    }
+  },
+  "platform": "linux",
+  "schema": 1,
+  "sourceRevision": "7ac3e00c98bbdd4b877ad5abc1021928a03864b3",
+  "version": "0.3.0"
+}
