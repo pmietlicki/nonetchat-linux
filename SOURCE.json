@@ -423,6 +423,6 @@
   },
   "platform": "linux",
   "schema": 1,
-  "sourceRevision": "7ac3e00c98bbdd4b877ad5abc1021928a03864b3",
-  "version": "0.3.0"
+  "sourceRevision": "e899f150262e5c093f2e84dd176071e9da14cb87",
+  "version": "0.4.0"
 }
