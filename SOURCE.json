@@ -6,8 +6,8 @@
       "transform": "copy"
     },
     "linux/CMakeLists.txt": {
-      "sha256": "0a83d007ea5fa586580bfaae69eb8fdb9a99d57dace69c9aab736c37272a8f08",
-      "sourceSha256": "0a83d007ea5fa586580bfaae69eb8fdb9a99d57dace69c9aab736c37272a8f08",
+      "sha256": "3e29b4adb8de5c6ce033ef08d07233186eb4d9537a86693c2c9416ced142e680",
+      "sourceSha256": "3e29b4adb8de5c6ce033ef08d07233186eb4d9537a86693c2c9416ced142e680",
       "transform": "copy"
     },
     "linux/flutter/CMakeLists.txt": {
@@ -276,8 +276,8 @@
       "transform": "copy"
     },
     "linux/runner/my_application.cc": {
-      "sha256": "58d5edd1314bdbd6ec7fc7309fdd758269cea0157c90dfec2ee3521ac8dde931",
-      "sourceSha256": "58d5edd1314bdbd6ec7fc7309fdd758269cea0157c90dfec2ee3521ac8dde931",
+      "sha256": "c0e5ffa8269283dc1cca62b3da30052cd2deb785680edb0d88eb4902f5755474",
+      "sourceSha256": "c0e5ffa8269283dc1cca62b3da30052cd2deb785680edb0d88eb4902f5755474",
       "transform": "copy"
     },
     "linux/runner/my_application.h": {
@@ -375,6 +375,11 @@
       "sourceSha256": "8e6193a6bc4dbf3b51339503ec9df2681fcaa4db9b82c2bdc7bbb21b4fcac348",
       "transform": "copy"
     },
+    "tool/native/linux_sqlcipher.py": {
+      "sha256": "17e54948ecb471a158d5f86d1073e5398bcabafb612c81d9ce26e1c512a0ca61",
+      "sourceSha256": "17e54948ecb471a158d5f86d1073e5398bcabafb612c81d9ce26e1c512a0ca61",
+      "transform": "copy"
+    },
     "tool/native/linux_webrtc_adm.patch": {
       "sha256": "960c8a19bc652f7295e4c4f7b61ca91bdca38db2dc1582204fbfd3689b7fddee",
       "sourceSha256": "960c8a19bc652f7295e4c4f7b61ca91bdca38db2dc1582204fbfd3689b7fddee",
@@ -423,6 +428,6 @@
   },
   "platform": "linux",
   "schema": 1,
-  "sourceRevision": "e899f150262e5c093f2e84dd176071e9da14cb87",
-  "version": "0.4.0"
+  "sourceRevision": "f41d19199939c41d435e8b484c5bb20f4f083362",
+  "version": "0.5.0"
 }

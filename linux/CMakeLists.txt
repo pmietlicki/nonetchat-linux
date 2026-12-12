@@ -101,6 +101,18 @@ install(FILES "${FLUTTER_ICU_DATA_FILE}" DESTINATION "${INSTALL_BUNDLE_DATA_DIR}
 install(FILES "${FLUTTER_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
 
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64)$")
+  set(TRANSLATION_ARCH arm64)
+else()
+  set(TRANSLATION_ARCH x64)
+endif()
+set(TRANSLATION_LIBRARY
+  "${CMAKE_CURRENT_SOURCE_DIR}/../build/nonetchat_translation/linux/${TRANSLATION_ARCH}/libnonetchat_translation.so")
+if(EXISTS "${TRANSLATION_LIBRARY}")
+  install(FILES "${TRANSLATION_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+    COMPONENT Runtime)
+endif()
+
 foreach(bundled_library ${PLUGIN_BUNDLED_LIBRARIES})
   install(FILES "${bundled_library}"
     DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
