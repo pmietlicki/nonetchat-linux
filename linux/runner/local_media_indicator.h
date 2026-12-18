@@ -3,6 +3,7 @@
 
 #include "../../native/local_media_async_host.h"
 #include "../native/monitor_recording_permission.h"
+#include "voice_memo_window.h"
 #include <flutter_linux/flutter_linux.h>
 #include <thread>
 
@@ -13,7 +14,8 @@ namespace nonet {
 class LinuxLocalMediaIndicator final : public std::enable_shared_from_this<LinuxLocalMediaIndicator> {
  public:
   static std::shared_ptr<LinuxLocalMediaIndicator> Create(
-      FlBinaryMessenger* messenger, std::shared_ptr<AsyncMediaPresentation> platform);
+      FlBinaryMessenger* messenger, std::shared_ptr<AsyncMediaPresentation> platform,
+      MonitorCodecProgram memo_program = {}, LinuxVoiceMemoWindow::Support memo_support = {});
   ~LinuxLocalMediaIndicator();
   std::function<void()> on_close_ready;
   bool RequestClose();
@@ -35,6 +37,7 @@ class LinuxLocalMediaIndicator final : public std::enable_shared_from_this<Linux
   bool OnThread() const noexcept;
   std::shared_ptr<AsyncMediaPresentation> platform_;
   std::shared_ptr<LocalMediaAsyncHost> host_;
+  std::unique_ptr<LinuxVoiceMemoWindow> memo_;
   std::shared_ptr<LinuxRecordingPermission> recording_permission_;
   std::optional<LinuxRecordingDisclosure> confirmed_recording_;
   std::optional<LinuxRecordingDisclosure> requested_recording_;

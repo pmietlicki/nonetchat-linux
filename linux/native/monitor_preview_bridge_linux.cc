@@ -45,12 +45,16 @@ bool Hash(const std::string& value) {
 struct Binding {
   std::string token, file;
   std::int64_t version = 1;
-  bool video = false;
-  bool operator==(const Binding& other) const { return token == other.token && file == other.file && version == other.version && video == other.video; }
+  bool video = false, memo = false;
+  bool operator==(const Binding& other) const {
+    return token == other.token && file == other.file && version == other.version &&
+        video == other.video && memo == other.memo;
+  }
   Map Proof(bool released) const {
     Map proof{{Value("version"), Value(version)}, {Value("playerToken"), Value(token)},
         {Value("fileId"), Value(file)}, {Value("released"), Value(released)}};
     if (version == 2) proof[Value("kind")] = Value(video ? "audioVideo" : "audio");
+    if (memo) proof[Value("filePurpose")] = Value("voiceMemo");
     return proof;
   }
 };
@@ -63,6 +67,10 @@ std::optional<Binding> Parse(const Map& args) {
     const auto kind = Text(args,"kind");
     if (kind != "audio" && kind != "audioVideo") return {};
     value.video = kind == "audioVideo";
+  }
+  if (Field(args, "filePurpose")) {
+    if (Text(args, "filePurpose") != "voiceMemo" || value.video) return {};
+    value.memo = true;
   }
   return value;
 }
@@ -86,6 +94,7 @@ struct Work {
   pthread_t thread{};
   std::atomic<bool> done{true};
   bool launched = false, joined = false, join_failed = false, retry = false;
+  bool variable_rate = false;
   int ownership = -1;
   bool ownership_closed = true;
 
@@ -95,7 +104,7 @@ struct Work {
     if (fd >= 0) ownership_closed = ::close(fd) == 0;
   }
   void Run() noexcept {
-    if (retry) output->Drain(); else output->Run(program, input);
+    if (retry) output->Drain(); else output->Run(program, input, variable_rate);
     if (output->State().released) CloseOwnership();
     done.store(true);
     Notify();
@@ -210,6 +219,7 @@ struct LinuxMonitorPreviewBridge::Impl : std::enable_shared_from_this<Impl> {
     proof[Value("completed")] = Value(state.completed);
     proof[Value("positionUs")] = Value(state.position_us);
     proof[Value("durationUs")] = Value(state.duration_us);
+    proof[Value("ratePercent")] = Value(state.rate_percent);
     proof[Value("bytes")] = Value(value->bytes);
     proof[Value("sha256")] = Value(value->sha256);
     if (value->work->surface) {
@@ -304,8 +314,13 @@ struct LinuxMonitorPreviewBridge::Impl : std::enable_shared_from_this<Impl> {
     if (!value->engine) { Error(reply, binding, true); return; }
     value->work = std::make_shared<Work>();
     value->work->program = program;
-    value->work->input = {{root, account, binding.file, digest, path,
-        binding.video ? MonitorRecordingContainer::audio_video_matroska : MonitorRecordingContainer::audio_m4a, static_cast<std::uint64_t>(*budget), -1},
+    const auto memo = args.find(Value("voiceMemo"));
+    const auto* memo_flag = memo == args.end() ? nullptr : std::get_if<bool>(&memo->second);
+    value->work->variable_rate = !binding.video && memo_flag && *memo_flag;
+    const auto container = binding.memo ? MonitorRecordingContainer::voice_memo_m4a :
+        binding.video ? MonitorRecordingContainer::audio_video_matroska : MonitorRecordingContainer::audio_m4a;
+    value->work->input = {{root, account, binding.file, digest, path, container,
+        static_cast<std::uint64_t>(*budget), -1},
         static_cast<std::uint64_t>(*bytes), hash};
     const auto weak = weak_from_this();
     value->work->notify = [weak] { if (const auto self = weak.lock()) self->Post(); };
@@ -373,14 +388,21 @@ bool LinuxMonitorPreviewBridge::Handle(const flutter::MethodCall<Value>& call,
   const auto& method = call.method_name();
   if (method != "nonetLinuxPreviewCapabilities" && method != "nonetLinuxPreviewOpen" &&
       method != "nonetLinuxPreviewState" && method != "nonetLinuxPreviewStop" &&
-      method != "nonetLinuxPreviewRasterDrained" && method != "nonetLinuxPreviewPlay" && method != "nonetLinuxPreviewPause" && method != "nonetLinuxPreviewSeek") return false;
+      method != "nonetLinuxPreviewRasterDrained" && method != "nonetLinuxPreviewPlay" &&
+      method != "nonetLinuxPreviewPause" && method != "nonetLinuxPreviewSeek" &&
+      method != "nonetLinuxPreviewRate") return false;
   if (!self || !self->OnThread()) {
     if (reply) { auto owned = std::move(reply); owned->Error("nonet_playback_unavailable", "Local playback unavailable"); }
     return true;
   }
   try {
     if (method == "nonetLinuxPreviewCapabilities") {
-      if (reply) { auto owned = std::move(reply); owned->Success(Value(self->Available() ? (self->textures && self->textures->Available() ? 3 : 1) : 0)); }
+      if (reply) {
+        auto owned = std::move(reply);
+        const auto capabilities = (self->textures && self->textures->Available() ? 3 : 1) |
+            (MonitorPreviewOutput::RateAvailable() ? 4 : 0);
+        owned->Success(Value(self->Available() ? capabilities : 0));
+      }
       return true;
     }
     const auto* args = call.arguments() ? std::get_if<Map>(call.arguments()) : nullptr;
@@ -423,7 +445,13 @@ bool LinuxMonitorPreviewBridge::Handle(const flutter::MethodCall<Value>& call,
     std::optional<std::uint64_t> command;
     if (method == "nonetLinuxPreviewPlay") command = selected->work->output->Play();
     else if (method == "nonetLinuxPreviewPause") command = selected->work->output->Pause();
-    else if (const auto position = Integer(*args, "positionUs")) command = selected->work->output->Seek(*position);
+    else if (method == "nonetLinuxPreviewSeek") {
+      if (const auto position = Integer(*args, "positionUs"))
+        command = selected->work->output->Seek(*position);
+    } else if (const auto percent = Integer(*args, "ratePercent");
+               percent && *percent >= 50 && *percent <= 200) {
+      command = selected->work->output->SetRate(static_cast<std::int32_t>(*percent));
+    }
     if (!command) { Error(reply, *binding, self->Released(selected)); return true; }
     selected->command = *command;
     selected->control = std::move(reply);

@@ -159,7 +159,7 @@ struct MonitorCodecProcess::Impl {
   struct stat executable_identity{};
   bool attempted = false, spawned = false, passed_authority = false, accepting = false;
   bool ended = false;
-  bool inspecting = false, reading_audio = false, reading_media = false;
+  bool inspecting = false, recovering = false, reading_audio = false, reading_media = false;
   MonitorMediaDecodeState media_state;
   std::int64_t next_media_audio = 0, next_media_video = 0, previous_media_video = -1;
   MonitorAudioDecodeState audio_state;
@@ -273,14 +273,15 @@ struct MonitorCodecProcess::Impl {
           (!initial && state.duration_us != audio_state.duration_us)) {
         throw std::invalid_argument("Unbound audio read state");
       }
-      // The fixed 16k sample clock is exactly recoverable from its rounded
-      // microsecond presentation. All arithmetic follows the 18h bound above.
-      const auto end_sample = (state.duration_us * 16000 + 500000) / 1000000;
-      if (end_sample <= 0 || (end_sample * 1000000 + 8000) / 16000 != state.duration_us) {
+      // The original file purpose fixes the sample clock. Reconstruct the
+      // exact sample count from the rounded microsecond presentation.
+      const std::uint32_t rate = container == MonitorRecordingContainer::voice_memo_m4a ? 44100 : 16000;
+      const auto end_sample = (state.duration_us * rate + 500000) / 1000000;
+      if (end_sample <= 0 || (end_sample * 1000000 + rate / 2) / rate != state.duration_us) {
         throw std::invalid_argument("Invalid sample presentation");
       }
       auto next = initial ? 0 : seeking ? (target == state.duration_us ? end_sample :
-          (target * 16000 + 999999) / 1000000) : next_audio_sample;
+          (target * rate + 999999) / 1000000) : next_audio_sample;
       if (next < 0 || next > end_sample || ((initial || seeking) &&
           (block || state.eof != (seeking && target == state.duration_us)))) {
         throw std::invalid_argument("Unbound audio seek reply");
@@ -294,7 +295,7 @@ struct MonitorCodecProcess::Impl {
         }
         MonitorDecodedAudio decoded;
         decoded.first_sample = first; decoded.revision = state.revision;
-        decoded.pcm = {16000, 1, frames, {}};
+        decoded.pcm = {rate, 1, frames, {}};
         decoded.pcm.samples.resize(frames);
         for (auto& sample : decoded.pcm.samples) {
           const auto bits = static_cast<std::uint16_t>(std::uint16_t(reply.bytes[bytes.at]) << 8 |
@@ -542,7 +543,8 @@ struct MonitorCodecProcess::Impl {
   }
   void DecodeInspection(const ipc::Frame& reply) {
     Bytes bytes{reply.bytes};
-    if (bytes.U32() != 1 || bytes.U32() != 4) throw std::invalid_argument("Invalid inspection reply ABI");
+    if (bytes.U32() != 1 || bytes.U32() != (recovering ? 14U : 4U))
+      throw std::invalid_argument("Invalid inspection reply ABI");
     const auto failure = bytes.U32();
     if (failure > static_cast<unsigned>(MonitorMediaInspectFailure::interrupted)) {
       throw std::invalid_argument("Invalid inspection failure");
@@ -555,8 +557,17 @@ struct MonitorCodecProcess::Impl {
     value.first_audio_us = bytes.I64(); value.second_audio_us = bytes.I64(); value.last_audio_us = bytes.I64();
     value.first_video_us = bytes.I64(); value.second_video_us = bytes.I64(); value.last_video_us = bytes.I64();
     value.sample_rate = bytes.U32(); value.channels = bytes.U32(); value.sha256 = bytes.Text(64);
+    if (recovering) {
+      value.recovered_bytes = bytes.U64();
+      value.recovered_sha256 = bytes.Text(64);
+    }
+    const bool recovered = recovering && value.recovered_bytes &&
+        value.recovered_bytes < expected_bytes && value.recovered_sha256.size() == 64 &&
+        value.recovered_sha256.find_first_not_of("0123456789abcdef") == std::string::npos;
+    const bool no_recovery = !value.recovered_bytes && value.recovered_sha256.empty();
     constexpr auto maximum_us = MonitorMediaWriter::max_duration_ns / 1000;
     const bool video = container == MonitorRecordingContainer::audio_video_matroska;
+    const unsigned rate = container == MonitorRecordingContainer::voice_memo_m4a ? 44100 : 16000;
     const bool audio_progress = value.first_audio_us < value.second_audio_us &&
         value.second_audio_us <= value.last_audio_us && value.last_audio_us < value.duration_us;
     const bool video_progress = value.video_frames > 1 && value.video_frames <= static_cast<std::uint64_t>(maximum_us) &&
@@ -564,11 +575,13 @@ struct MonitorCodecProcess::Impl {
         value.last_video_us < value.duration_us;
     const bool no_video = !value.video_frames && !value.first_video_us && !value.second_video_us && !value.last_video_us;
     const bool empty = !value.audio_frames && no_video && !value.duration_us && !value.first_audio_us &&
-        !value.second_audio_us && !value.last_audio_us && !value.sample_rate && !value.channels && value.sha256.empty();
+        !value.second_audio_us && !value.last_audio_us && !value.sample_rate && !value.channels &&
+        value.sha256.empty() && no_recovery;
     if (bytes.at != reply.bytes.size() || value.file.bytes > budget ||
         (value.valid ? (failure || !value.file.released || !value.file.valid || value.file.bytes != expected_bytes ||
-          value.sha256 != expected_hash || value.sample_rate != 16000 || value.channels != 1 ||
-          value.audio_frames == 0 || value.audio_frames > static_cast<std::uint64_t>(maximum_us / 1000000 * 16000) ||
+          value.sha256 != expected_hash || value.sample_rate != rate || value.channels != 1 ||
+          !(recovering ? recovered : no_recovery) ||
+          value.audio_frames == 0 || value.audio_frames > static_cast<std::uint64_t>(maximum_us / 1000000 * rate) ||
           value.duration_us <= 0 || value.duration_us > maximum_us || !audio_progress ||
           (video ? !video_progress : !no_video)) : (!failure || !empty))) {
       throw std::invalid_argument("Unbound inspection result");
@@ -577,19 +590,24 @@ struct MonitorCodecProcess::Impl {
     result.received = true;
   }
   bool Begin(const MonitorCodecProgram& program, const MonitorMediaOutput& output,
-             const MonitorMediaInput* input = nullptr, bool audio = false, bool media = false) {
+             const MonitorMediaInput* input = nullptr, bool audio = false, bool media = false,
+             bool recover = false) {
     if (attempted || ended) return false;
     attempted = true;
     if (cancelled) return Fail(MonitorCodecProcessFailure::interrupted);
-    if (output.borrowed_ownership < 0 || !output.byte_budget ||
+    const bool memo = output.container == MonitorRecordingContainer::voice_memo_m4a;
+    if ((recover && (!memo || !input || audio || media)) || (memo && media) ||
+        output.borrowed_ownership < 0 || !output.byte_budget ||
         output.byte_budget > MonitorRecordingFile::max_bytes ||
         (output.container != MonitorRecordingContainer::audio_m4a &&
-         output.container != MonitorRecordingContainer::audio_video_matroska)) {
+         output.container != MonitorRecordingContainer::audio_video_matroska &&
+         !memo)) {
       return Fail(MonitorCodecProcessFailure::protocol);
     }
     budget = output.byte_budget; container = output.container;
     reading_audio = audio; reading_media = media;
     inspecting = input != nullptr && !audio && !media;
+    recovering = recover;
     if (media && container != MonitorRecordingContainer::audio_video_matroska)
       return Fail(MonitorCodecProcessFailure::protocol);
     if (input) {
@@ -600,10 +618,10 @@ struct MonitorCodecProcess::Impl {
       expected_bytes = input->bytes; expected_hash = input->sha256;
     }
     std::vector<std::uint8_t> body;
-    Append32(body, media ? 9 : audio ? 5 : input ? 4 : 1);
+    Append32(body, recover ? 14 : media ? 9 : audio ? 5 : input ? 4 : 1);
     Text(body, output.support, PATH_MAX); Text(body, output.account_hash, 64);
     Text(body, output.id, 24); Text(body, output.binding, 64); Text(body, output.requested_path, PATH_MAX);
-    Append32(body, output.container == MonitorRecordingContainer::audio_video_matroska ? 1 : 0);
+    Append32(body, static_cast<std::uint32_t>(output.container));
     Append64(body, output.byte_budget);
     if (input) { Append64(body, input->bytes); Text(body, input->sha256, 64); }
     const bool admitted = Spawn(program, output) &&
@@ -664,6 +682,12 @@ bool MonitorCodecProcess::Start(const MonitorCodecProgram& program,
 bool MonitorCodecProcess::Inspect(const MonitorCodecProgram& program, const MonitorMediaInput& input) noexcept {
   std::lock_guard<std::mutex> held(impl_->worker_mutex);
   try { return impl_->Begin(program, input.file, &input); }
+  catch (...) { return impl_->Fail(MonitorCodecProcessFailure::protocol); }
+}
+bool MonitorCodecProcess::InspectMemoPrefix(const MonitorCodecProgram& program,
+                                            const MonitorMediaInput& input) noexcept {
+  std::lock_guard<std::mutex> held(impl_->worker_mutex);
+  try { return impl_->Begin(program, input.file, &input, false, false, true); }
   catch (...) { return impl_->Fail(MonitorCodecProcessFailure::protocol); }
 }
 MonitorCodecAudioRead MonitorCodecProcess::OpenAudio(const MonitorCodecProgram& program,

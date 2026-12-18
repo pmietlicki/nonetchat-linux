@@ -53,7 +53,8 @@ struct Bytes {
     return result;
   }
 };
-MonitorMediaOutput Start(Bytes& input, int ownership, bool final = true) {
+MonitorMediaOutput Start(Bytes& input, int ownership, bool writing = true,
+                         bool reading_memo = false) {
   MonitorMediaOutput output;
   output.support = input.Text(PATH_MAX);
   output.account_hash = input.Text(64);
@@ -61,11 +62,10 @@ MonitorMediaOutput Start(Bytes& input, int ownership, bool final = true) {
   output.binding = input.Text(64);
   output.requested_path = input.Text(PATH_MAX);
   const auto container = input.U32();
-  Require(container <= 1);
-  output.container = container ? MonitorRecordingContainer::audio_video_matroska :
-      MonitorRecordingContainer::audio_m4a;
+  Require(container <= 1 || ((writing || reading_memo) && container == 2));
+  output.container = static_cast<MonitorRecordingContainer>(container);
   output.byte_budget = input.U64();
-  Require(!final || !input.remaining());
+  Require(!writing || !input.remaining());
   output.borrowed_ownership = ownership;
   return output;
 }
@@ -115,9 +115,9 @@ std::vector<std::uint8_t> Result(const MonitorMediaWritten& value) {
       value.file.bytes, static_cast<std::uint64_t>(value.end_ns)}) Append64(output, count);
   return output;
 }
-std::vector<std::uint8_t> Result(const MonitorMediaInspected& value) {
+std::vector<std::uint8_t> Result(const MonitorMediaInspected& value, bool recovery) {
   std::vector<std::uint8_t> output;
-  Append32(output, 1); Append32(output, 4);
+  Append32(output, 1); Append32(output, recovery ? 14 : 4);
   Append32(output, static_cast<std::uint32_t>(value.failure));
   Append32(output, value.file.released ? 1 : 0); Append32(output, value.file.valid ? 1 : 0);
   Append32(output, value.valid ? 1 : 0);
@@ -129,10 +129,15 @@ std::vector<std::uint8_t> Result(const MonitorMediaInspected& value) {
   Append32(output, value.sample_rate); Append32(output, value.channels);
   Append32(output, static_cast<std::uint32_t>(value.sha256.size()));
   output.insert(output.end(), value.sha256.begin(), value.sha256.end());
+  if (recovery) {
+    Append64(output, value.recovered_bytes);
+    Append32(output, static_cast<std::uint32_t>(value.recovered_sha256.size()));
+    output.insert(output.end(), value.recovered_sha256.begin(), value.recovered_sha256.end());
+  }
   return output;
 }
 std::vector<std::uint8_t> AudioResult(std::uint32_t operation, const MonitorAudioDecodeState& state,
-                                    const std::optional<MonitorDecodedAudio>& block = std::nullopt) {
+                                    std::uint32_t rate, const std::optional<MonitorDecodedAudio>& block) {
   std::vector<std::uint8_t> output;
   Append32(output, 1); Append32(output, operation);
   Append32(output, static_cast<std::uint32_t>(state.failure));
@@ -140,7 +145,7 @@ std::vector<std::uint8_t> AudioResult(std::uint32_t operation, const MonitorAudi
   Append64(output, state.duration_us); Append64(output, state.revision);
   Append32(output, block ? 1 : 0);
   if (block) {
-    Require(operation == 6 && block->pcm.rate == 16000 && block->pcm.channels == 1 &&
+    Require(operation == 6 && block->pcm.rate == rate && block->pcm.channels == 1 &&
         block->pcm.frames > 0 && block->pcm.frames <= 1024 &&
         block->pcm.samples.size() == block->pcm.frames && block->revision == state.revision &&
         block->first_sample >= 0 && state.ready && !state.eof && state.failure == MonitorMediaInspectFailure::none);
@@ -228,13 +233,14 @@ int RunMonitorCodecWorker(int control) noexcept {
     const std::atomic<bool> audio_cancelled{false}; // Parent interruption terminates this exact helper.
     std::unique_ptr<MonitorAudioDecoder> audio;
     std::unique_ptr<MonitorMediaDecoder> media;
-    bool attempted = false, accepting = false;
+    bool attempted = false, accepting = false, recovering = false;
+    std::uint32_t audio_rate = 16000;
     for (std::uint32_t sequence = 3; sequence; ++sequence) {
       ipc::Frame request;
       if (!ipc::Read(control, sequence, request)) return 14;
       if (request.kind == ipc::Kind::finish) {
         if (!attempted) return 15;
-        const auto result = media ? CloseMedia(*media) : audio ? CloseAudio(*audio) : inspected ? Result(*inspected) : Result(writer.Finish());
+        const auto result = media ? CloseMedia(*media) : audio ? CloseAudio(*audio) : inspected ? Result(*inspected, recovering) : Result(writer.Finish());
         return ipc::Write(control, sequence, ipc::Kind::data, result) ? 0 : 16;
       }
       if (request.kind != ipc::Kind::data) return 17;
@@ -264,7 +270,8 @@ int RunMonitorCodecWorker(int control) noexcept {
       if ((operation == 5 && !attempted) || ((operation == 6 || operation == 7) && audio)) {
         if (operation == 5) {
           MonitorMediaInput input;
-          input.file = Start(bytes, ownership.descriptor.get(), false);
+          input.file = Start(bytes, ownership.descriptor.get(), false, true);
+          audio_rate = input.file.container == MonitorRecordingContainer::voice_memo_m4a ? 44100 : 16000;
           input.bytes = bytes.U64(); input.sha256 = bytes.Text(64);
           Require(!bytes.remaining());
           attempted = true;
@@ -275,7 +282,7 @@ int RunMonitorCodecWorker(int control) noexcept {
           audio->Seek(static_cast<std::int64_t>(target));
         } else { Require(!bytes.remaining()); }
         const auto block = operation == 6 ? audio->Next() : std::nullopt;
-        const auto reply = AudioResult(operation, audio->State(), block);
+        const auto reply = AudioResult(operation, audio->State(), audio_rate, block);
         if (!ipc::Write(control, sequence, ipc::Kind::data, reply)) return 19;
         continue;
       }
@@ -284,14 +291,16 @@ int RunMonitorCodecWorker(int control) noexcept {
         const auto output = Start(bytes, ownership.descriptor.get());
         attempted = true;
         admitted = writer.Start(output);
-      } else if (operation == 4 && !attempted) {
+      } else if ((operation == 4 || operation == 14) && !attempted) {
         MonitorMediaInput input;
-        input.file = Start(bytes, ownership.descriptor.get(), false);
+        input.file = Start(bytes, ownership.descriptor.get(), false, true);
+        recovering = operation == 14;
+        Require(!recovering || input.file.container == MonitorRecordingContainer::voice_memo_m4a);
         input.bytes = bytes.U64(); input.sha256 = bytes.Text(64);
         Require(!bytes.remaining());
         attempted = true;
         const std::atomic<bool> cancelled{false};
-        inspected = InspectMonitorMedia(input, cancelled);
+        inspected = InspectMonitorMedia(input, cancelled, MonitorMediaInspectionCalls(), recovering);
         admitted = true; // Request accepted; content validity is only in Finish.
       } else if (operation == 2 && accepting && !inspected && !audio && !media) {
         admitted = Audio(writer, bytes);

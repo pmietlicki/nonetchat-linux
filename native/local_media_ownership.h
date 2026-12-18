@@ -24,7 +24,7 @@ template <typename NativeId> class LocalMediaOwnership final {
   struct Scope {};
 
  public:
-  enum class Role { kMonitor, kListener };
+  enum class Role { kMonitor, kListener, kVoiceMemo };
 
   class Key final {
    public:
@@ -93,7 +93,8 @@ template <typename NativeId> class LocalMediaOwnership final {
         std::find(account.begin(), account.end(), char16_t(0)) != account.end() ||
         std::all_of(account.begin(), account.end(),
                     [](char16_t c) { return c <= u' '; }) ||
-        (role != Role::kMonitor && role != Role::kListener)) {
+        (role != Role::kMonitor && role != Role::kListener &&
+         role != Role::kVoiceMemo)) {
       return std::nullopt;
     }
     const auto id = next_native_id_;
@@ -141,14 +142,14 @@ template <typename NativeId> class LocalMediaOwnership final {
 
   bool ReserveCapture(const Key& key) {
     if (!Current(key) || !owner_->presented || owner_->active ||
-        owner_->acquiring || owner_->role != Role::kMonitor) return false;
+        owner_->acquiring || owner_->role == Role::kListener) return false;
     owner_->acquiring = true;
     return true;
   }
 
   bool Activate(const Key& key) {
     if (!Current(key) || !owner_->presented || owner_->active ||
-        (owner_->role == Role::kMonitor && !owner_->acquiring)) return false;
+        (owner_->role != Role::kListener && !owner_->acquiring)) return false;
     owner_->active = true;
     owner_->acquiring = false;
     return true;

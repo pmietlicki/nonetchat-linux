@@ -37,6 +37,12 @@ SPDX-FileCopyrightText = ["2014 The Flutter Authors"]
 SPDX-License-Identifier = "BSD-3-Clause"
 
 [[annotations]]
+path = ["linux/native/local_monitor_pulse_server.h"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
 path = ["linux/native/monitor_audio_decoder.h"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
@@ -271,6 +277,36 @@ SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
 SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
+path = ["linux/native/monitor_voice_memo_fragments.h"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["linux/native/voice_memo_input.cc"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["linux/native/voice_memo_input.h"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["linux/native/voice_memo_take.cc"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["linux/native/voice_memo_take.h"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
 path = ["linux/native/webrtc_dispatch.cc"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
@@ -343,6 +379,18 @@ SPDX-FileCopyrightText = ["2014 The Flutter Authors"]
 SPDX-License-Identifier = "BSD-3-Clause"
 
 [[annotations]]
+path = ["linux/runner/voice_memo_window.cc"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["linux/runner/voice_memo_window.h"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
 path = ["linux/runner/resources/app.gresource.xml"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
@@ -356,6 +404,12 @@ SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
 path = ["native/fmp4_audio_admission.h"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["native/fmp4_audio_recovery.h"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = ["2025-2026 Pascal Mietlicki (COVOIT.NC)"]
 SPDX-License-Identifier = "Apache-2.0"

@@ -10,9 +10,7 @@
 #include <limits>
 #include <mutex>
 #include <pthread.h>
-#include <sstream>
 #include <sys/eventfd.h>
-#include <sys/un.h>
 #include <unistd.h>
 #include <utility>
 
@@ -24,14 +22,6 @@
 
 namespace nonet {
 namespace {
-std::optional<std::string> UnixEndpoint(std::string path) {
-  if (path.compare(0, 5, "unix:") == 0) path.erase(0, 5);
-  if (path.empty() || path.front() != '/' || path.size() >= sizeof(sockaddr_un::sun_path) ||
-      path.find_first_of("\t\r\n ") != std::string::npos || path.find('\0') != std::string::npos)
-    return {};
-  return "unix:" + path;
-}
-
 #ifdef NONET_MONITOR_PULSE
 // Public API only. A missing system library disables this optional preview,
 // never app startup. No private ABI or bundled replacement of the audio server.
@@ -51,6 +41,7 @@ std::optional<std::string> UnixEndpoint(std::string path) {
   X(pa_context_rttime_new) X(pa_rtclock_now)
 struct Pulse {
   void* library = nullptr;
+  decltype(&::pa_stream_update_sample_rate) update_rate = nullptr;
 #define NONET_PULSE_DECLARE(name) decltype(&::name) name = nullptr;
   NONET_PULSE_FUNCTIONS(NONET_PULSE_DECLARE)
 #undef NONET_PULSE_DECLARE
@@ -62,6 +53,8 @@ struct Pulse {
     if (!name) { ::dlclose(library); library = nullptr; return; }
     NONET_PULSE_FUNCTIONS(NONET_PULSE_LOAD)
 #undef NONET_PULSE_LOAD
+    update_rate = reinterpret_cast<decltype(update_rate)>(
+        ::dlsym(library, "pa_stream_update_sample_rate"));
   }
   ~Pulse() { if (library) ::dlclose(library); }
 };
@@ -69,27 +62,8 @@ struct Pulse {
 #endif
 }  // namespace
 
-std::optional<std::string> LocalMonitorPulseServer(
-    const std::function<std::string(const char*)>& environment) {
-  const auto configured = environment("PULSE_SERVER");
-  if (!configured.empty()) {
-    // ServerStrings permits a list including remote fallbacks. Pass exactly
-    // one unqualified local entry; never let the library expand the list.
-    std::istringstream addresses(configured);
-    std::string address;
-    while (addresses >> address) {
-      if (const auto local = UnixEndpoint(address)) return local;
-    }
-    return {}; // An explicit remote-only configuration cannot trigger fallback.
-  }
-  const auto pulse = environment("PULSE_RUNTIME_PATH");
-  if (!pulse.empty()) return UnixEndpoint(pulse + "/native");
-  const auto xdg = environment("XDG_RUNTIME_DIR");
-  return xdg.empty() ? std::nullopt : UnixEndpoint(xdg + "/pulse/native");
-}
-
 struct MonitorPreviewOutput::Impl {
-  enum class Kind { play, pause, seek };
+  enum class Kind { play, pause, seek, rate };
   struct Command { Kind kind; std::int64_t position; std::uint64_t id; };
   explicit Impl(Changed value, Image output, RetireImage retirement) : changed(std::move(value)), image(std::move(output)), retire_image(std::move(retirement)) {}
   const Changed changed;
@@ -98,6 +72,8 @@ struct MonitorPreviewOutput::Impl {
   std::optional<MonitorDecodedVideo> future_video;
   std::shared_ptr<const MonitorDecodedVideo> shown_video;
   bool audio_video = false, video_eof = false, audio_drained = false, poster = false;
+  bool variable_rate = false, rate_timing_pending = false;
+  std::uint32_t audio_rate = 16000;
   std::int64_t audio_origin = 0, output_sample = 0, output_end_sample = 0;
   mutable std::mutex mutex;
   MonitorPreviewState state, local;
@@ -166,10 +142,12 @@ struct MonitorPreviewOutput::Impl {
           state.command != state.acknowledged ||
           state.command == std::numeric_limits<std::uint64_t>::max() ||
           (kind == Kind::play && state.completed) ||
+          (kind == Kind::rate && (!variable_rate || position < 50 || position > 200)) ||
           (kind == Kind::seek && (position < 0 || position > state.duration_us))) return {};
       id = ++state.command;
       pending = Command{kind, position, *id};
-      if (kind != Kind::play) paused.store(true); // Fence before the UI returns.
+      if (kind == Kind::pause || kind == Kind::seek)
+        paused.store(true); // Fence before the UI returns.
     }
     Wake();
     return id;
@@ -265,15 +243,23 @@ struct MonitorPreviewOutput::Impl {
       if (audio_video && poster && !decoder_busy && !future_video && !video_eof) Schedule(Decode::video);
     }
   }
-  static std::optional<std::int64_t> BytesUsec(std::int64_t bytes) noexcept {
-    const auto seconds = bytes/32000, tail = bytes%32000;
+  std::optional<std::int64_t> BytesUsec(std::int64_t bytes) const noexcept {
+    const auto bytes_per_second = audio_rate * sizeof(std::int16_t);
+    const auto seconds = bytes/static_cast<std::int64_t>(bytes_per_second);
+    const auto tail = bytes%static_cast<std::int64_t>(bytes_per_second);
     if (seconds > INT64_MAX/1000000 || seconds < INT64_MIN/1000000) return {};
-    const auto whole = seconds*1000000, fraction = tail*1000000/32000;
+    const auto whole = seconds*1000000;
+    const auto fraction = tail*1000000/static_cast<std::int64_t>(bytes_per_second);
     if ((fraction > 0 && whole > INT64_MAX-fraction) || (fraction < 0 && whole < INT64_MIN-fraction)) return {};
     return whole+fraction;
   }
+  std::optional<std::int64_t> MediaUsec(std::uint64_t elapsed) const noexcept {
+    if (elapsed > static_cast<std::uint64_t>(INT64_MAX) / local.rate_percent) return {};
+    return static_cast<std::int64_t>(elapsed * local.rate_percent / 100);
+  }
   void Position() noexcept {
-    if (!stream || !local.ready || seeking || local.completed) return;
+    if (!stream || !local.ready || seeking || local.completed || rate_timing_pending ||
+        (active && active->kind == Kind::rate)) return;
     // A completed flush followed by an empty seek has no server audio queue
     // to time. Pulse need not publish timing indices for an unwritten stream.
     if (audio_drained && !local.submitted_samples) {
@@ -286,12 +272,14 @@ struct MonitorPreviewOutput::Impl {
         info->transport_usec > INT64_MAX) return;
     const auto buffered = BytesUsec(info->write_index-info->read_index);
     const auto since = BytesUsec(info->since_underrun);
-    if (!buffered || !since || *buffered < INT64_MIN+static_cast<std::int64_t>(info->transport_usec)) return;
-    const auto buffered_after_transport = *buffered-static_cast<std::int64_t>(info->transport_usec);
-    const auto sink = std::max<std::int64_t>(0,static_cast<std::int64_t>(info->sink_usec)-(info->playing?0:*since));
+    const auto transport = MediaUsec(info->transport_usec);
+    const auto sink_delay = MediaUsec(info->sink_usec);
+    if (!buffered || !since || !transport || !sink_delay || *buffered < INT64_MIN+*transport) return;
+    const auto buffered_after_transport = *buffered-*transport;
+    const auto sink = std::max<std::int64_t>(0,*sink_delay-(info->playing?0:*since));
     if (buffered_after_transport > INT64_MAX-sink) return;
     const auto delay = std::max<std::int64_t>(0,buffered_after_transport+sink);
-    const auto submitted = static_cast<std::int64_t>((local.submitted_samples*1000000+8000)/16000);
+    const auto submitted = static_cast<std::int64_t>((local.submitted_samples*1000000+audio_rate/2)/audio_rate);
     const auto position = base_us+submitted-std::min(submitted,delay);
     local.position_us = std::max(local.position_us,std::min(local.duration_us,position));
   }
@@ -301,6 +289,7 @@ struct MonitorPreviewOutput::Impl {
       auto* self = static_cast<Impl*>(data); self->Drop(self->timing);
       if (self->stopping) return;
       if (!success) { self->Fail(MonitorPreviewFailure::output); return; }
+      self->rate_timing_pending = false;
       try { self->Write(); } catch (...) { self->Fail(MonitorPreviewFailure::output); }
     }, this);
     if (!timing) Fail(MonitorPreviewFailure::output);
@@ -405,6 +394,26 @@ struct MonitorPreviewOutput::Impl {
     }, this);
     if (!control) Fail(MonitorPreviewFailure::output);
   }
+  void ChangeRate() {
+    if (!active || active->kind != Kind::rate || !variable_rate || !pulse.update_rate) {
+      Fail(MonitorPreviewFailure::output); return;
+    }
+    const auto sample_rate = static_cast<std::uint32_t>(audio_rate * active->position / 100);
+    control = pulse.update_rate(stream, sample_rate, [](pa_stream*, int success, void* data) {
+      auto* self = static_cast<Impl*>(data);
+      self->Drop(self->control);
+      if (self->stopping.load()) return;
+      if (!success || !self->active || self->active->kind != Kind::rate) {
+        self->Fail(MonitorPreviewFailure::output); return;
+      }
+      self->local.rate_percent = static_cast<std::int32_t>(self->active->position);
+      self->rate_timing_pending = true;
+      self->Cancel(self->timing);
+      self->Ack();
+      self->UpdateTiming();
+    }, this);
+    if (!control) Fail(MonitorPreviewFailure::output);
+  }
   void BeginSeek() {
     if (seeking && flushed && !decoder_busy && active) Schedule(Decode::seek, active->position);
   }
@@ -435,7 +444,7 @@ struct MonitorPreviewOutput::Impl {
       local.revision = reply.state.revision;
       decoder_ready = true;
       audio_origin = reply.state.audio_origin_sample;
-      output_end_sample = (local.duration_us*16000+(audio_video?999999:500000))/1000000;
+      output_end_sample = (local.duration_us*audio_rate+(audio_video?999999:500000))/1000000;
       video_eof = reply.state.video_eof;
       Ready();
       return;
@@ -448,13 +457,13 @@ struct MonitorPreviewOutput::Impl {
       seeking = false;
       local.completed = active->position == local.duration_us;
       video_eof = reply.state.video_eof;
-      output_sample = (active->position*16000+999999)/1000000;
+      output_sample = (active->position*audio_rate+999999)/1000000;
       audio_drained = local.completed || (eof && output_sample == output_end_sample);
       poster = audio_video && !local.completed;
       // Native seek rounds upward to a sample. Keep the user's target until
       // the next clock observation, then use that actual sample origin. A
       // target inside the final partial sample may already be audio EOF.
-      base_us = std::min(local.duration_us,(output_sample*1000000+8000)/16000);
+      base_us = std::min(local.duration_us,(output_sample*1000000+audio_rate/2)/audio_rate);
       local.position_us = active->position;
       local.submitted_samples = 0;
       if (resume && !local.completed) Cork(false); else {Ack();if (poster) Schedule(Decode::video);}
@@ -469,7 +478,7 @@ struct MonitorPreviewOutput::Impl {
       video_eof = reply.state.video_eof; Write(); return;
     }
     if (reply.audio) {
-      if (block || reply.audio->revision != local.revision || reply.audio->pcm.rate != 16000 ||
+      if (block || reply.audio->revision != local.revision || reply.audio->pcm.rate != audio_rate ||
           reply.audio->pcm.channels != 1 || reply.audio->pcm.samples.empty() ||
           reply.audio->pcm.samples.size() > 1024 ||
           reply.audio->pcm.frames != reply.audio->pcm.samples.size()) {
@@ -500,6 +509,8 @@ struct MonitorPreviewOutput::Impl {
           local.playing = false;
           Cancel(drain);
           Cork(true);
+        } else if (active->kind == Kind::rate) {
+          ChangeRate();
         } else {
           if (active->kind == Kind::pause) { local.playing = false; Cancel(drain); }
           Cork(active->kind == Kind::pause);
@@ -520,7 +531,7 @@ struct MonitorPreviewOutput::Impl {
     if (stopping.load()) return;
     switch (pulse.pa_context_get_state(context)) {
       case PA_CONTEXT_READY: {
-        const pa_sample_spec spec{PA_SAMPLE_S16LE, 16000, 1};
+        const pa_sample_spec spec{PA_SAMPLE_S16LE, audio_rate, 1};
         stream = pulse.pa_stream_new(context, "NoNetChat recording", &spec, nullptr);
         if (!stream) { Fail(MonitorPreviewFailure::output); return; }
         pulse.pa_stream_set_state_callback(stream, [](pa_stream*, void* data) {
@@ -558,9 +569,11 @@ struct MonitorPreviewOutput::Impl {
         // threshold. pacat leaves prebuf at the server default so short tails
         // drain; START_CORKED prevents any playback before explicit Play.
         const auto unset = std::numeric_limits<std::uint32_t>::max();
-        const pa_buffer_attr buffers{32000, 32000, unset, unset, unset};
+        const auto queue_bytes = audio_rate * static_cast<std::uint32_t>(sizeof(std::int16_t));
+        const pa_buffer_attr buffers{queue_bytes, queue_bytes, unset, unset, unset};
         const auto flags = static_cast<pa_stream_flags_t>(PA_STREAM_START_CORKED |
-            PA_STREAM_AUTO_TIMING_UPDATE | PA_STREAM_DONT_MOVE);
+            PA_STREAM_AUTO_TIMING_UPDATE | PA_STREAM_DONT_MOVE |
+            (variable_rate ? PA_STREAM_VARIABLE_RATE : 0));
         if (pulse.pa_stream_connect_playback(stream, nullptr, &buffers, flags, nullptr, nullptr) < 0)
           Fail(MonitorPreviewFailure::output);
         break;
@@ -574,6 +587,7 @@ struct MonitorPreviewOutput::Impl {
     ClearImage(false);
     Cancel(control);
     Cancel(drain);
+    Cancel(timing);
     Cancel(timing);
     if (wake_event) { api->io_free(wake_event); wake_event = nullptr; }
     if (stream) {
@@ -633,13 +647,19 @@ struct MonitorPreviewOutput::Impl {
       local.failure = MonitorPreviewFailure::drain;
     Publish();
   }
-  void Run(const MonitorCodecProgram& selected, const MonitorMediaInput& file) noexcept {
+  void Run(const MonitorCodecProgram& selected, const MonitorMediaInput& file,
+           bool allow_rate) noexcept {
     {
       std::lock_guard<std::mutex> held(mutex);
       if (ran) return;
       ran = true;
       local.started = true;
       audio_video = file.file.container == MonitorRecordingContainer::audio_video_matroska;
+#ifdef NONET_MONITOR_PULSE
+      variable_rate = allow_rate && !audio_video && pulse.update_rate;
+#else
+      (void)allow_rate;
+#endif
       poster = audio_video;
       video_eof = !audio_video;
       local.image_retirement = image || retire_image ? MonitorPreviewImageRetirement::pending : MonitorPreviewImageRetirement::released;
@@ -658,8 +678,11 @@ struct MonitorPreviewOutput::Impl {
       if (!pulse.library || !endpoint || !MonitorCodecProcess::Available()) {
         Fail(MonitorPreviewFailure::unavailable); Close(); return;
       }
+      const bool memo = file.file.container == MonitorRecordingContainer::voice_memo_m4a;
+      audio_rate = memo ? 44100 : 16000;
       if ((audio_video && (!image || !retire_image)) ||
-          (file.file.container != MonitorRecordingContainer::audio_m4a && !audio_video) || file.file.borrowed_ownership < 0) {
+          (file.file.container != MonitorRecordingContainer::audio_m4a && !audio_video && !memo) ||
+          file.file.borrowed_ownership < 0) {
         Fail(MonitorPreviewFailure::input); Close(); return;
       }
       // Duplicate before worker/IO. The catalogue retains its original flock;
@@ -739,14 +762,26 @@ bool MonitorPreviewOutput::Available() noexcept {
   return false;
 #endif
 }
-void MonitorPreviewOutput::Run(const MonitorCodecProgram& program, const MonitorMediaInput& input) noexcept {
-  impl_->Run(program, input);
+bool MonitorPreviewOutput::RateAvailable() noexcept {
+#ifdef NONET_MONITOR_PULSE
+  Pulse pulse;
+  return pulse.library && pulse.update_rate;
+#else
+  return false;
+#endif
+}
+void MonitorPreviewOutput::Run(const MonitorCodecProgram& program, const MonitorMediaInput& input,
+                               bool variable_rate) noexcept {
+  impl_->Run(program, input, variable_rate);
 }
 bool MonitorPreviewOutput::Drain() noexcept { return impl_->Drain(); }
 std::optional<std::uint64_t> MonitorPreviewOutput::Play() noexcept { return impl_->Request(Impl::Kind::play); }
 std::optional<std::uint64_t> MonitorPreviewOutput::Pause() noexcept { return impl_->Request(Impl::Kind::pause); }
 std::optional<std::uint64_t> MonitorPreviewOutput::Seek(std::int64_t position) noexcept {
   return impl_->Request(Impl::Kind::seek, position);
+}
+std::optional<std::uint64_t> MonitorPreviewOutput::SetRate(std::int32_t percent) noexcept {
+  return impl_->Request(Impl::Kind::rate, percent);
 }
 void MonitorPreviewOutput::Refresh() noexcept { impl_->Wake(); }
 void MonitorPreviewOutput::Stop() noexcept { impl_->Stop(); }

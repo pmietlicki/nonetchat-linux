@@ -4,6 +4,7 @@
 #include "monitor_codec_runtime.h"
 #include "monitor_container_budget.h"
 #include "monitor_inspection_memory.h"
+#include "monitor_voice_memo_fragments.h"
 
 extern "C" {
 #include <libavutil/sha.h>
@@ -29,7 +30,7 @@ void Active(const std::atomic<bool>& cancelled) {
 
 struct Reader {
   MonitorRecordingFile file;
-  const std::uint64_t length;
+  std::uint64_t length;
   const std::atomic<bool>& cancelled;
   std::int64_t position = 0;
   AVIOContext* io = nullptr;
@@ -284,16 +285,17 @@ bool LocalReferences(Reader& input) {
   return input.length && walk(0, input.length, 0) && movies == 1 && media && references == 1 && tables.Complete(input);
 }
 
-std::string Digest(Reader& input) {
+std::string Digest(Reader& input, std::uint64_t bytes_to_hash) {
   auto* sha = av_sha_alloc();
   Require(sha != nullptr, MonitorMediaInspectFailure::allocation);
   std::unique_ptr<AVSHA, void(*)(AVSHA*)> owned(sha, [](AVSHA* p) { av_free(p); });
   Require(av_sha_init(sha, 256) == 0, MonitorMediaInspectFailure::library);
   std::uint8_t bytes[4096], hash[32];
-  for (std::uint64_t at = 0; at < input.length;) {
+  for (std::uint64_t at = 0; at < bytes_to_hash;) {
     Active(input.cancelled);
-    const auto take = std::min<std::uint64_t>(sizeof(bytes), input.length - at);
-    Require(input.Read(at, bytes, take), MonitorMediaInspectFailure::io);
+    const auto take = std::min<std::uint64_t>(sizeof(bytes), bytes_to_hash - at);
+    Require(input.file.ReadAt(at, bytes, take) == static_cast<ssize_t>(take),
+            MonitorMediaInspectFailure::io);
     av_sha_update(sha, bytes, take); at += take;
   }
   av_sha_final(sha, hash);
@@ -304,13 +306,15 @@ std::string Digest(Reader& input) {
   }
   return value;
 }
+std::string Digest(Reader& input) { return Digest(input, input.length); }
 }  // namespace
 
 MonitorMediaInspectionCalls::MonitorMediaInspectionCalls()
     : protect_memory(ProtectMonitorInspectionMemory) {}
 
 MonitorMediaInspected InspectMonitorMedia(const MonitorMediaInput& input,
-    const std::atomic<bool>& cancelled, MonitorMediaInspectionCalls calls) noexcept {
+    const std::atomic<bool>& cancelled, MonitorMediaInspectionCalls calls,
+    bool recover_memo) noexcept {
   MonitorMediaInspected result;
   std::unique_ptr<Reader> reader;
   AVFormatContext* format = nullptr;
@@ -319,16 +323,20 @@ MonitorMediaInspected InspectMonitorMedia(const MonitorMediaInput& input,
   AVPacket* packet = nullptr;
   try {
     Active(cancelled);
-    Require(input.bytes && input.bytes <= input.file.byte_budget && input.bytes <= MonitorRecordingFile::max_bytes &&
+    const bool memo = input.file.container == MonitorRecordingContainer::voice_memo_m4a;
+    const int rate = memo ? 44100 : 16000;
+    Require((memo || !recover_memo) && input.bytes && input.bytes <= input.file.byte_budget && input.bytes <= MonitorRecordingFile::max_bytes &&
         input.sha256.size() == 64 && input.sha256.find_first_not_of("0123456789abcdef") == std::string::npos &&
-        (input.file.container == MonitorRecordingContainer::audio_m4a ||
-         input.file.container == MonitorRecordingContainer::audio_video_matroska), MonitorMediaInspectFailure::input);
+        (memo || input.file.container == MonitorRecordingContainer::audio_m4a ||
+         input.file.container == MonitorRecordingContainer::audio_video_matroska),
+        MonitorMediaInspectFailure::input);
     const bool video = input.file.container == MonitorRecordingContainer::audio_video_matroska;
     Require(MonitorRecordingRuntimeAllowed(), MonitorMediaInspectFailure::library);
-    Require(calls.protect_memory && calls.protect_memory(video ? 2 : 1), MonitorMediaInspectFailure::memory);
+    Require(calls.protect_memory && calls.protect_memory(video ? 2 : 1, memo),
+            MonitorMediaInspectFailure::memory);
     // This helper owns one purpose. The per-allocation guard complements the
     // cumulative process ceiling; neither call may enter the Flutter parent.
-    const auto budget = MonitorInspectionMemoryBudget(video ? 2 : 1);
+    const auto budget = MonitorInspectionMemoryBudget(video ? 2 : 1, memo);
     Require(budget.has_value() && budget->allocation <= std::numeric_limits<std::size_t>::max() &&
         budget->allocation <= std::numeric_limits<unsigned>::max(), MonitorMediaInspectFailure::memory);
     av_max_alloc(static_cast<std::size_t>(budget->allocation));
@@ -337,7 +345,18 @@ MonitorMediaInspected InspectMonitorMedia(const MonitorMediaInput& input,
     std::uint8_t extra;
     Require(reader->file.ReadAt(input.bytes, &extra, 1) == 0, MonitorMediaInspectFailure::input);
     Require(Digest(*reader) == input.sha256, MonitorMediaInspectFailure::input);
-    if (!video) Require(LocalReferences(*reader));
+    std::optional<MonitorVoiceMemoPrefix> prefix;
+    if (memo) {
+      prefix = ScanMonitorVoiceMemo(input.bytes, [&](std::uint64_t at, std::uint8_t* bytes,
+                                                      std::size_t count) {
+        return reader->Read(at, bytes, count);
+      });
+      Require(prefix && (recover_memo ? prefix->bytes < input.bytes :
+                                       prefix->bytes == input.bytes));
+      reader->length = prefix->bytes;
+    } else if (!video) {
+      Require(LocalReferences(*reader));
+    }
     reader->OpenIo();
     format = avformat_alloc_context();
     Require(format != nullptr, MonitorMediaInspectFailure::allocation);
@@ -359,17 +378,18 @@ MonitorMediaInspected InspectMonitorMedia(const MonitorMediaInput& input,
     // find_stream_info decode through contexts lacking the explicit limits.
     Require(format->nb_streams == (video ? 2U : 1U) && !format->nb_chapters);
     if (!video) Require(avformat_index_get_entries_count(format->streams[0]) > 0 &&
-        static_cast<std::uint64_t>(avformat_index_get_entries_count(format->streams[0])) <= MonitorInspectionAudioPackets());
+        static_cast<std::uint64_t>(avformat_index_get_entries_count(format->streams[0])) <= MonitorInspectionAudioPackets(memo));
     int audio = -1, image = -1;
     for (unsigned n = 0; n < format->nb_streams; ++n) {
       const auto* parameters = format->streams[n]->codecpar;
       if (parameters->codec_id == AV_CODEC_ID_AAC && parameters->codec_type == AVMEDIA_TYPE_AUDIO &&
-          parameters->sample_rate == 16000 && parameters->ch_layout.nb_channels == 1 && audio < 0) audio = n;
+          parameters->sample_rate == rate && parameters->ch_layout.nb_channels == 1 && audio < 0) audio = n;
       else if (video && parameters->codec_id == AV_CODEC_ID_VP8 && parameters->codec_type == AVMEDIA_TYPE_VIDEO &&
                parameters->width == 640 && parameters->height == 480 && image < 0) image = n;
       else throw Invalid{MonitorMediaInspectFailure::container};
       const auto timebase = format->streams[n]->time_base;
-      Require(timebase.num > 0 && timebase.den > 0);
+      Require(timebase.num > 0 && timebase.den > 0 &&
+              (!memo || (timebase.num == 1 && timebase.den == rate)));
       decoders[n] = avcodec_alloc_context3(avcodec_find_decoder(parameters->codec_id));
       Require(decoders[n] != nullptr, MonitorMediaInspectFailure::allocation);
       Require(avcodec_parameters_to_context(decoders[n], parameters) >= 0, MonitorMediaInspectFailure::codec);
@@ -386,6 +406,8 @@ MonitorMediaInspected InspectMonitorMedia(const MonitorMediaInput& input,
     Require(frame && packet, MonitorMediaInspectFailure::allocation);
     std::array<std::int64_t, 2> previous{AV_NOPTS_VALUE, AV_NOPTS_VALUE};
     constexpr auto maximum_us = MonitorMediaWriter::max_duration_ns / 1000;
+    const auto maximum_samples = static_cast<std::uint64_t>(maximum_us / 1000000 * rate);
+    const auto memo_samples = prefix ? prefix->ticks - 1024 : 0;
     const auto drain = [&](int index) {
       for (;;) {
         Active(cancelled);
@@ -393,17 +415,33 @@ MonitorMediaInspected InspectMonitorMedia(const MonitorMediaInput& input,
         if (status == AVERROR_EOF || status == AVERROR(EAGAIN)) return;
         Require(status >= 0 && !frame->decode_error_flags && frame->best_effort_timestamp != AV_NOPTS_VALUE,
                 MonitorMediaInspectFailure::codec);
-        const auto us = av_rescale_q(frame->best_effort_timestamp, format->streams[index]->time_base, AVRational{1, 1000000});
+        const auto stamp = frame->best_effort_timestamp;
+        if (memo && stamp < 0) {
+          Require(previous[index] == AV_NOPTS_VALUE && stamp == -1024 &&
+              decoders[index]->profile == AV_PROFILE_AAC_LOW &&
+              frame->sample_rate == rate && frame->ch_layout.nb_channels == 1 &&
+              frame->nb_samples == 1024);
+          previous[index] = stamp;
+          av_frame_unref(frame);
+          continue;
+        }
+        const auto us = av_rescale_q(stamp, format->streams[index]->time_base, AVRational{1, 1000000});
         Require(us >= 0 && us < maximum_us && (previous[index] == AV_NOPTS_VALUE || us > previous[index]));
         previous[index] = us;
         if (index == audio) {
-          Require(decoders[index]->profile == AV_PROFILE_AAC_LOW && frame->sample_rate == 16000 &&
+          Require(decoders[index]->profile == AV_PROFILE_AAC_LOW && frame->sample_rate == rate &&
               frame->ch_layout.nb_channels == 1 && frame->nb_samples > 0 && frame->nb_samples <= 1024,
               MonitorMediaInspectFailure::codec);
-          const auto samples = static_cast<std::uint64_t>(frame->nb_samples);
-          constexpr auto maximum_samples = maximum_us / 1000000 * 16000;
+          auto samples = static_cast<std::uint64_t>(frame->nb_samples);
+          if (memo) {
+            Require(static_cast<std::uint64_t>(stamp) == result.audio_frames &&
+                    result.audio_frames < memo_samples);
+            // The final decoded AAC frame may be padded past its declared
+            // duration. Only samples in the confirmed fragment timeline count.
+            samples = std::min(samples, memo_samples - result.audio_frames);
+          }
           Require(result.audio_frames <= maximum_samples - samples);
-          const auto tail = av_rescale_q(frame->nb_samples, AVRational{1, 16000}, AVRational{1, 1000000});
+          const auto tail = av_rescale_q(samples, AVRational{1, rate}, AVRational{1, 1000000});
           Require(tail > 0 && us <= maximum_us - tail);
           if (!result.audio_frames) result.first_audio_us = us;
           else if (!result.second_audio_us) result.second_audio_us = us;
@@ -425,12 +463,14 @@ MonitorMediaInspected InspectMonitorMedia(const MonitorMediaInput& input,
       }
     };
     int status;
+    std::uint64_t read_packets = 0;
     while ((status = av_read_frame(format, packet)) >= 0) {
       Active(cancelled);
       const int index = packet->stream_index;
       Require(index >= 0 && static_cast<unsigned>(index) < format->nb_streams && packet->size > 0 &&
           static_cast<std::uint64_t>(packet->size) <= (index == audio ? MonitorContainerBudget::max_audio_packet :
                                                     MonitorContainerBudget::max_video_packet));
+      if (memo) Require(++read_packets <= prefix->packets);
       Require(avcodec_send_packet(decoders[index], packet) >= 0, MonitorMediaInspectFailure::codec);
       drain(index); av_packet_unref(packet);
     }
@@ -443,9 +483,17 @@ MonitorMediaInspected InspectMonitorMedia(const MonitorMediaInput& input,
     Require(result.audio_frames && result.second_audio_us > result.first_audio_us && result.last_audio_us >= result.second_audio_us &&
         result.duration_us > 0 && (!video || (result.video_frames > 1 && result.second_video_us > result.first_video_us &&
                                            result.last_video_us >= result.second_video_us)));
-    Require(Digest(*reader) == input.sha256, MonitorMediaInspectFailure::input);
+    if (memo) {
+      Require(read_packets == prefix->packets && result.audio_frames == memo_samples);
+      result.duration_us = av_rescale_q(memo_samples, AVRational{1, rate}, AVRational{1, 1000000});
+      if (recover_memo) {
+        result.recovered_bytes = prefix->bytes;
+        result.recovered_sha256 = Digest(*reader);
+      }
+    }
+    Require(Digest(*reader, input.bytes) == input.sha256, MonitorMediaInspectFailure::input);
     result.sha256 = input.sha256;
-    result.sample_rate = 16000; result.channels = 1;
+    result.sample_rate = rate; result.channels = 1;
     result.valid = true;
   } catch (const Invalid& error) { result.failure = error.reason; }
     catch (const std::bad_alloc&) { result.failure = MonitorMediaInspectFailure::allocation; }
@@ -487,10 +535,12 @@ struct MonitorAudioDecoder::Impl {
   bool attempted = false, retired = false, flushing = false;
   std::int64_t target_sample = 0, previous_sample = -1, origin_sample = 0;
   int audio_stream = 0;
-  bool video = false;
+  bool video = false, memo = false;
+  int rate = 16000;
+  std::int64_t memo_end_sample = 0;
   std::uint64_t decoded_samples = 0;
   static constexpr std::int64_t maximum_us = MonitorMediaWriter::max_duration_ns / 1000;
-  static constexpr std::uint64_t maximum_samples = maximum_us / 1000000 * 16000;
+  std::uint64_t MaximumSamples() const { return maximum_us / 1000000 * rate; }
 
   Impl(const std::atomic<bool>& stop, MonitorMediaInspectionCalls value)
       : cancelled(stop), calls(std::move(value)) {}
@@ -508,6 +558,14 @@ struct MonitorAudioDecoder::Impl {
   void Fail(MonitorMediaInspectFailure reason) noexcept {
     if (state.failure == MonitorMediaInspectFailure::none) state.failure = reason;
     state.ready = false; state.eof = false;
+  }
+  void OpenCodec(const AVStream& stream) {
+    decoder = avcodec_alloc_context3(avcodec_find_decoder(AV_CODEC_ID_AAC));
+    Require(decoder != nullptr, MonitorMediaInspectFailure::allocation);
+    Require(avcodec_parameters_to_context(decoder, stream.codecpar) >= 0, MonitorMediaInspectFailure::codec);
+    decoder->thread_count = 1; decoder->max_samples = 2048;
+    decoder->pkt_timebase = stream.time_base;
+    Require(avcodec_open2(decoder, decoder->codec, nullptr) >= 0, MonitorMediaInspectFailure::codec);
   }
   void Cleanup() noexcept {
     swr_free(&conversion);
@@ -535,14 +593,18 @@ bool MonitorAudioDecoder::OpenOwned(const MonitorMediaInput& input, const Monito
     Require(!self.attempted && !self.retired, MonitorMediaInspectFailure::input);
     self.attempted = true;
     self.video = inspected != nullptr;
-    Require(input.file.container == (self.video ? MonitorRecordingContainer::audio_video_matroska :
-        MonitorRecordingContainer::audio_m4a) &&
+    self.memo = input.file.container == MonitorRecordingContainer::voice_memo_m4a;
+    self.rate = self.memo ? 44100 : 16000;
+    Require((self.memo ? !self.video :
+        input.file.container == (self.video ? MonitorRecordingContainer::audio_video_matroska :
+                                             MonitorRecordingContainer::audio_m4a)) &&
         input.bytes && input.bytes <= input.file.byte_budget && input.bytes <= MonitorRecordingFile::max_bytes &&
         input.sha256.size() == 64 && input.sha256.find_first_not_of("0123456789abcdef") == std::string::npos,
         MonitorMediaInspectFailure::input);
     Require(MonitorRecordingRuntimeAllowed(), MonitorMediaInspectFailure::library);
-    Require(self.calls.protect_memory && self.calls.protect_memory(self.video ? 2 : 1), MonitorMediaInspectFailure::memory);
-    const auto budget = MonitorInspectionMemoryBudget(self.video ? 2 : 1);
+    Require(self.calls.protect_memory && self.calls.protect_memory(self.video ? 2 : 1, self.memo),
+            MonitorMediaInspectFailure::memory);
+    const auto budget = MonitorInspectionMemoryBudget(self.video ? 2 : 1, self.memo);
     Require(budget.has_value() && budget->allocation <= std::numeric_limits<std::size_t>::max() &&
         budget->allocation <= std::numeric_limits<unsigned>::max(), MonitorMediaInspectFailure::memory);
     av_max_alloc(static_cast<std::size_t>(budget->allocation));
@@ -553,7 +615,14 @@ bool MonitorAudioDecoder::OpenOwned(const MonitorMediaInput& input, const Monito
     std::uint8_t extra;
     Require(reader.file.ReadAt(input.bytes, &extra, 1) == 0 && Digest(reader) == input.sha256,
             MonitorMediaInspectFailure::input);
-    if (!self.video) Require(LocalReferences(reader));
+    if (self.memo) {
+      const auto prefix = ScanMonitorVoiceMemo(input.bytes,
+          [&](std::uint64_t at, std::uint8_t* bytes, std::size_t count) {
+            return reader.Read(at, bytes, count);
+          });
+      Require(prefix && prefix->bytes == input.bytes);
+      self.memo_end_sample = static_cast<std::int64_t>(prefix->ticks - 1024);
+    } else if (!self.video) Require(LocalReferences(reader));
     reader.OpenIo();
     self.format = avformat_alloc_context();
     Require(self.format != nullptr, MonitorMediaInspectFailure::allocation);
@@ -594,29 +663,29 @@ bool MonitorAudioDecoder::OpenOwned(const MonitorMediaInput& input, const Monito
       }
       Require(video && self.audio_stream >= 0);
     } else Require(avformat_index_get_entries_count(self.format->streams[0]) > 0 &&
-        static_cast<std::uint64_t>(avformat_index_get_entries_count(self.format->streams[0])) <= MonitorInspectionAudioPackets());
+        static_cast<std::uint64_t>(avformat_index_get_entries_count(self.format->streams[0])) <=
+            MonitorInspectionAudioPackets(self.memo));
     const auto* stream = self.format->streams[self.audio_stream];
     const auto* parameters = stream->codecpar;
     Require(parameters->codec_type == AVMEDIA_TYPE_AUDIO && parameters->codec_id == AV_CODEC_ID_AAC &&
-        parameters->sample_rate == 16000 && parameters->ch_layout.nb_channels == 1 &&
-        stream->time_base.num > 0 && stream->time_base.den > 0 && (self.video || stream->duration > 0));
+        parameters->sample_rate == self.rate && parameters->ch_layout.nb_channels == 1 &&
+        stream->time_base.num > 0 && stream->time_base.den > 0 &&
+        (self.video || self.memo || stream->duration > 0) &&
+        (!self.memo || (stream->time_base.num == 1 && stream->time_base.den == self.rate)));
     std::int64_t duration = 0;
     if (self.video) {
       const auto first = av_rescale_q(inspected->first_audio_us, AVRational{1, 1000000}, AVRational{1, 16000});
-      Require(first >= 0 && inspected->audio_frames <= Impl::maximum_samples &&
-          static_cast<std::uint64_t>(first) <= Impl::maximum_samples - inspected->audio_frames);
+      Require(first >= 0 && inspected->audio_frames <= self.MaximumSamples() &&
+          static_cast<std::uint64_t>(first) <= self.MaximumSamples() - inspected->audio_frames);
       self.origin_sample = first; self.target_sample = first;
       duration = av_rescale_q_rnd(first + inspected->audio_frames, AVRational{1, 16000},
           AVRational{1, 1000000}, AV_ROUND_UP);
       Require(duration <= inspected->duration_us);
+    } else if (self.memo) {
+      duration = av_rescale_q(self.memo_end_sample, AVRational{1, self.rate}, AVRational{1, 1000000});
     } else duration = av_rescale_q(stream->duration, stream->time_base, AVRational{1, 1000000});
     Require(duration > 0 && duration <= Impl::maximum_us);
-    self.decoder = avcodec_alloc_context3(avcodec_find_decoder(AV_CODEC_ID_AAC));
-    Require(self.decoder != nullptr, MonitorMediaInspectFailure::allocation);
-    Require(avcodec_parameters_to_context(self.decoder, parameters) >= 0, MonitorMediaInspectFailure::codec);
-    self.decoder->thread_count = 1; self.decoder->max_samples = 2048;
-    self.decoder->pkt_timebase = stream->time_base;
-    Require(avcodec_open2(self.decoder, self.decoder->codec, nullptr) >= 0, MonitorMediaInspectFailure::codec);
+    self.OpenCodec(*stream);
     self.frame = av_frame_alloc(); self.packet = av_packet_alloc();
     Require(self.frame && self.packet, MonitorMediaInspectFailure::allocation);
     Active(self.cancelled);
@@ -644,33 +713,43 @@ std::optional<MonitorDecodedAudio> MonitorAudioDecoder::Next() noexcept {
       if (status >= 0) {
         auto& frame = *self.frame;
         Require(!frame.decode_error_flags && frame.best_effort_timestamp != AV_NOPTS_VALUE &&
-            self.decoder->profile == AV_PROFILE_AAC_LOW && frame.sample_rate == 16000 &&
+            self.decoder->profile == AV_PROFILE_AAC_LOW && frame.sample_rate == self.rate &&
             frame.ch_layout.nb_channels == 1 && frame.nb_samples > 0 && frame.nb_samples <= 1024 &&
             frame.format == AV_SAMPLE_FMT_FLTP && frame.extended_data && frame.extended_data[0],
             MonitorMediaInspectFailure::codec);
         const auto first = av_rescale_q(frame.best_effort_timestamp, self.format->streams[self.audio_stream]->time_base,
-                                        AVRational{1, 16000});
-        const auto count = static_cast<std::uint64_t>(frame.nb_samples);
+                                        AVRational{1, self.rate});
+        auto count = static_cast<std::uint64_t>(frame.nb_samples);
+        if (self.memo && first == -1024 && self.previous_sample == -1 && count == 1024) {
+          self.previous_sample = first;
+          av_frame_unref(self.frame);
+          continue;
+        }
+        if (self.memo) {
+          Require(first >= 0 && first < self.memo_end_sample);
+          count = std::min(count, static_cast<std::uint64_t>(self.memo_end_sample - first));
+        }
         Require(first >= 0 && first > self.previous_sample &&
-            static_cast<std::uint64_t>(first) <= Impl::maximum_samples - count &&
-            self.decoded_samples <= Impl::maximum_samples - count);
+            static_cast<std::uint64_t>(first) <= self.MaximumSamples() - count &&
+            self.decoded_samples <= self.MaximumSamples() - count);
         self.previous_sample = first; self.decoded_samples += count;
         const auto* samples = reinterpret_cast<const float*>(frame.extended_data[0]);
         Require(std::all_of(samples, samples + count, [](float value) { return std::isfinite(value); }),
                 MonitorMediaInspectFailure::codec);
         if (!self.conversion) {
           AVChannelLayout mono = AV_CHANNEL_LAYOUT_MONO;
-          Require(swr_alloc_set_opts2(&self.conversion, &mono, AV_SAMPLE_FMT_S16, 16000,
-              &frame.ch_layout, static_cast<AVSampleFormat>(frame.format), 16000, 0, nullptr) >= 0 &&
+          Require(swr_alloc_set_opts2(&self.conversion, &mono, AV_SAMPLE_FMT_S16, self.rate,
+              &frame.ch_layout, static_cast<AVSampleFormat>(frame.format), self.rate, 0, nullptr) >= 0 &&
               self.conversion && swr_init(self.conversion) >= 0, MonitorMediaInspectFailure::codec);
         }
         MonitorDecodedAudio block;
-        block.pcm = {16000, 1, static_cast<std::size_t>(frame.nb_samples), {}};
+        block.pcm = {static_cast<std::uint32_t>(self.rate), 1, static_cast<std::size_t>(count), {}};
         block.pcm.samples.resize(block.pcm.frames);
         std::uint8_t* output[] = {reinterpret_cast<std::uint8_t*>(block.pcm.samples.data())};
         const std::uint8_t* input[] = {frame.extended_data[0]};
-        Require(swr_convert(self.conversion, output, frame.nb_samples, input, frame.nb_samples) == frame.nb_samples &&
-            swr_get_delay(self.conversion, 16000) == 0, MonitorMediaInspectFailure::codec);
+        const int valid = static_cast<int>(count);
+        Require(swr_convert(self.conversion, output, valid, input, valid) == valid &&
+            swr_get_delay(self.conversion, self.rate) == 0, MonitorMediaInspectFailure::codec);
         av_frame_unref(self.frame);
         const auto skip = self.target_sample > first ? std::min<std::int64_t>(count, self.target_sample - first) : 0;
         if (skip == static_cast<std::int64_t>(count)) continue;
@@ -725,10 +804,16 @@ bool MonitorAudioDecoder::Seek(std::int64_t position_us) noexcept {
       Require(avformat_seek_file(self.format, 0, std::numeric_limits<std::int64_t>::min(),
           anchor, anchor, 0) >= 0, MonitorMediaInspectFailure::codec);
     }
-    avcodec_flush_buffers(self.decoder);
     av_packet_unref(self.packet); av_frame_unref(self.frame); swr_free(&self.conversion);
+    if (self.memo) {
+      // AAC flush clears overlap but retains the perceptual-noise seed.
+      // A new decoder and the demuxer's preroll reconstruct memo replay from
+      // the same pinned file and the same starting state.
+      avcodec_free_context(&self.decoder);
+      self.OpenCodec(*self.format->streams[self.audio_stream]);
+    } else avcodec_flush_buffers(self.decoder);
     self.target_sample = std::max<std::int64_t>(self.origin_sample,
-        av_rescale_q_rnd(position_us, AVRational{1, 1000000}, AVRational{1, 16000}, AV_ROUND_UP));
+        av_rescale_q_rnd(position_us, AVRational{1, 1000000}, AVRational{1, self.rate}, AV_ROUND_UP));
     self.previous_sample = -1; self.decoded_samples = 0; self.flushing = false;
     self.Current();
     self.state.eof = position_us == self.state.duration_us;
@@ -826,7 +911,7 @@ bool MonitorVideoDecoder::Open(const MonitorMediaInput& input,
         inspected.duration_us > 0 && inspected.duration_us <= MonitorMediaWriter::max_duration_ns / 1000,
         MonitorMediaInspectFailure::input);
     Require(MonitorRecordingRuntimeAllowed(), MonitorMediaInspectFailure::library);
-    Require(self.calls.protect_memory && self.calls.protect_memory(2), MonitorMediaInspectFailure::memory);
+    Require(self.calls.protect_memory && self.calls.protect_memory(2, false), MonitorMediaInspectFailure::memory);
     const auto budget = MonitorInspectionMemoryBudget(2);
     Require(budget.has_value() && budget->allocation <= std::numeric_limits<std::size_t>::max() &&
         budget->allocation <= std::numeric_limits<unsigned>::max(), MonitorMediaInspectFailure::memory);

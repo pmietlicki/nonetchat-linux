@@ -137,6 +137,41 @@ class LocalMediaAsyncHost final : public std::enable_shared_from_this<LocalMedia
     Confirm(key, std::move(completion));
   }
 
+  void ActivateMemo(const Key& key, Done completion) {
+    const auto claim = owner_.snapshot();
+    if (!claim || !owner_.Matches(key) || claim->role != Role::kVoiceMemo) {
+      Complete(std::move(completion), false); return;
+    }
+    const auto self = shared_from_this();
+    Confirm(key, [self, key, completion = std::move(completion)](bool valid) mutable {
+      bool admitted = false;
+      try { admitted = valid && self->owner_.ReserveCapture(key) && self->owner_.Activate(key); } catch (...) {}
+      Complete(std::move(completion), admitted);
+    });
+  }
+
+  void SetMemoBody(const Key& key, std::u16string body, Done completion) {
+    const auto claim = owner_.snapshot();
+    if (!claim || !owner_.Matches(key) || claim->role != Role::kVoiceMemo ||
+        !claim->active || !ValidLabel(body)) {
+      Complete(std::move(completion), false); return;
+    }
+    const auto self = shared_from_this();
+    Confirm(key, [self, key, body = std::move(body),
+                  completion = std::move(completion)](bool confirmed) mutable {
+      auto view = confirmed ? self->Render(key) : std::nullopt;
+      if (!view) { Complete(std::move(completion), false); return; }
+      view->copy.body = std::move(body);
+      self->Run([self, view = std::move(*view)](Done done) {
+        self->platform_->Update(view, std::move(done));
+      }, [self, key, completion = std::move(completion)](bool shown) mutable {
+        const auto valid = shown && !self->release_ && self->Current(key);
+        if (!valid) self->Retire(key);
+        Complete(std::move(completion), valid);
+      });
+    });
+  }
+
   void ShowRecording(const Key& key, std::string nonce, std::u16string body, Done completion) {
     if (!ValidLabel(body)) { Complete(std::move(completion), false); return; }
     const auto self = shared_from_this();

@@ -90,12 +90,13 @@ bool MonitorRecordingFile::Prepare(const std::string& path) noexcept {
   if (attempted_ || sealed_) return false;
   attempted_ = true;
   try {
-    const auto filename = container_ == MonitorRecordingContainer::audio_m4a ? "audio.m4a" : "video.mkv";
+    const bool video = container_ == MonitorRecordingContainer::audio_video_matroska;
+    const bool memo = container_ == MonitorRecordingContainer::voice_memo_m4a;
+    const auto filename = video ? "video.mkv" : "audio.m4a";
     if (!LocalRoot(support_) || !Valid(account_, 64, "0123456789abcdef") ||
         !Valid(id_, 24, "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-") ||
         !Valid(binding_, 64, "0123456789abcdef") || !budget_ || budget_ > max_bytes ||
-        (container_ != MonitorRecordingContainer::audio_m4a &&
-         container_ != MonitorRecordingContainer::audio_video_matroska) ||
+        (container_ != MonitorRecordingContainer::audio_m4a && !video && !memo) ||
         path != support_ + "/NoNetChatRecordings/" + account_ + "/" + id_ + "/" + filename) return Fail();
     pins_.reserve(6);
     if (!Pin(::open(support_.c_str(), O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC),
@@ -114,10 +115,10 @@ bool MonitorRecordingFile::Prepare(const std::string& path) noexcept {
                              current + "/.owner", false, false)) return Fail();
     marker_fd_ = pins_.back().fd;
     marker_ = std::string("{\"version\":") +
-        (container_ == MonitorRecordingContainer::audio_m4a ? "1" : "2") +
+        (memo ? "3" : video ? "2" : "1") +
         ",\"account\":\"" + account_ + "\",\"id\":\"" + id_ +
-        (container_ == MonitorRecordingContainer::audio_m4a ? "" :
-          "\",\"kind\":\"audioVideo\",\"container\":\"matroska") +
+        (memo ? "\",\"purpose\":\"voiceMemo" : video ?
+          "\",\"kind\":\"audioVideo\",\"container\":\"matroska" : "") +
         "\",\"binding\":\"" + binding_ + "\"}";
     if (!MarkerIntact() || !Unchanged()) return Fail();
     const int flags = input_ ? O_RDONLY : O_RDWR | O_CREAT | O_EXCL;

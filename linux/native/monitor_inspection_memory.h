@@ -22,18 +22,21 @@ namespace nonet {
 struct MonitorInspectionBudget {
   std::uint64_t allocation, cumulative;
 };
-inline constexpr std::uint64_t MonitorInspectionAudioPackets() noexcept {
-  return (MonitorMediaWriter::max_duration_ns / 1000000000 * 16000 + 1023) / 1024 + 1;
+inline constexpr std::uint64_t MonitorInspectionAudioPackets(bool voice_memo = false) noexcept {
+  const auto rate = voice_memo ? 44100 : 16000;
+  return (MonitorMediaWriter::max_duration_ns / 1000000000 * rate + 1023) / 1024 + 1;
 }
 inline constexpr std::uint64_t MonitorInspectionFastGrowth(std::uint64_t bytes) noexcept {
   // Pinned FFmpeg 9.0.2 libavutil/mem.c:497-513, av_fast_realloc.
   return bytes + bytes / 16 + 32;
 }
-inline std::optional<MonitorInspectionBudget> MonitorInspectionMemoryBudget(unsigned decoders) noexcept {
+inline std::optional<MonitorInspectionBudget> MonitorInspectionMemoryBudget(
+    unsigned decoders, bool voice_memo = false) noexcept {
+  if (voice_memo && decoders != 1) return {};
   if (decoders == 2) return MonitorInspectionBudget{
       LocalPcmQueue::max_bytes, 3ULL * LocalPcmQueue::max_bytes};
   if (decoders != 1) return {};
-  const auto n = MonitorInspectionAudioPackets();
+  const auto n = MonitorInspectionAudioPackets(voice_memo);
   const auto index = n * sizeof(AVIndexEntry);
   // isom.h: MOVTimeToSample has count/duration/offset (three 32-bit fields).
   // mov.c:4190-4203,4237-4253 doubles rebuilt tables; 4374-4674 retains
@@ -53,10 +56,22 @@ inline std::optional<MonitorInspectionBudget> MonitorInspectionMemoryBudget(unsi
   const auto ranges = 3 * (2 * sizeof(std::int32_t));
   // mov.c:4579-4588 keeps one int64 duration for the sole priming packet.
   const auto discarded_priming = sizeof(std::int64_t);
+  std::uint64_t fragments = 0;
+  if (voice_memo) {
+    // FFmpeg isom.h, mov.c: one MOVFragmentIndexItem and one
+    // MOVFragmentStreamInfo per fragment. Reserve every field at the widest
+    // 64-bit size, as well as an older array during av_fast_realloc.
+    constexpr auto entry = 5 * sizeof(std::uint64_t);
+    constexpr auto stream = 9 * sizeof(std::uint64_t);
+    constexpr auto packets_per_fragment = 44100 / 1024;
+    const auto count = (n + packets_per_fragment - 1) / packets_per_fragment;
+    fragments = count * stream + count * entry +
+        MonitorInspectionFastGrowth(count * entry);
+  }
   return MonitorInspectionBudget{
       std::max<std::uint64_t>(LocalPcmQueue::max_bytes, MonitorInspectionFastGrowth(2 * index)),
       2ULL * LocalPcmQueue::max_bytes + indices + timings + sizes + chunks +
-          chunk_samples + timing_growth + edits + ranges + discarded_priming};
+          chunk_samples + timing_growth + edits + ranges + discarded_priming + fragments};
 }
 
 // The demux/decoder owners retain their existing 10-MiB reserve. MOV tables
@@ -64,9 +79,9 @@ inline std::optional<MonitorInspectionBudget> MonitorInspectionMemoryBudget(unsi
 // RLIMIT_AS bounds cumulative brk/mmap growth as documented by getrlimit(2).
 // Retain a lower inherited limit and the original hard ceiling. No parent,
 // thread-global signal, system audio, personal configuration or root privilege.
-inline bool ProtectMonitorInspectionMemory(unsigned decoders) noexcept {
+inline bool ProtectMonitorInspectionMemory(unsigned decoders, bool voice_memo = false) noexcept {
   try {
-    const auto budget = MonitorInspectionMemoryBudget(decoders);
+    const auto budget = MonitorInspectionMemoryBudget(decoders, voice_memo);
     if (!budget) return false;
     const long page = ::sysconf(_SC_PAGESIZE);
     std::uint64_t pages = 0;

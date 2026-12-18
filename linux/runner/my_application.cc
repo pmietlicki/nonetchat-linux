@@ -21,6 +21,7 @@
 #include "flutter/generated_plugin_registrant.h"
 #include "local_media_indicator.h"
 #include "local_media_presentation.h"
+#include "../native/monitor_recording_program.h"
 
 class RelayPortalRequest;
 
@@ -725,7 +726,7 @@ static void my_application_activate(GApplication* application) {
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
   const auto media = nonet::LinuxLocalMediaIndicator::Create(
       fl_engine_get_binary_messenger(fl_view_get_engine(view)),
-      nonet::MakeLinuxMediaPresentation(window));
+      nonet::MakeLinuxMediaPresentation(window), nonet::LinuxMonitorCodecProgram());
   nonet::BindLinuxMediaWindow(window, media);
   self->relay_live = TRUE;
   g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();

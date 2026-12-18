@@ -79,10 +79,13 @@ LinuxLocalMediaIndicator::LinuxLocalMediaIndicator(std::shared_ptr<AsyncMediaPre
       thread_(std::this_thread::get_id()) {}
 
 std::shared_ptr<LinuxLocalMediaIndicator> LinuxLocalMediaIndicator::Create(
-    FlBinaryMessenger* messenger, std::shared_ptr<AsyncMediaPresentation> platform) {
+    FlBinaryMessenger* messenger, std::shared_ptr<AsyncMediaPresentation> platform,
+    MonitorCodecProgram memo_program, LinuxVoiceMemoWindow::Support memo_support) {
   if (!messenger || !platform) return nullptr;
   const auto value = std::shared_ptr<LinuxLocalMediaIndicator>(new LinuxLocalMediaIndicator(std::move(platform)));
   value->Attach(messenger);
+  if (!memo_program.path.empty()) value->memo_ = std::make_unique<LinuxVoiceMemoWindow>(
+      messenger, value->host_, value->platform_, std::move(memo_program), std::move(memo_support));
   const std::weak_ptr<LinuxLocalMediaIndicator> weak = value;
   value->recording_permission_ = std::make_shared<LinuxRecordingPermission>(
     [weak](const LinuxRecordingDisclosure& disclosure) {
@@ -131,6 +134,7 @@ void LinuxLocalMediaIndicator::EngineDrained() noexcept {
   engine_drained_ = true;
   closing_ = true;
   confirmed_recording_.reset();
+  if (memo_) memo_->Retire();
   FinishAfterEngine();
 }
 void LinuxLocalMediaIndicator::FinishAfterEngine() noexcept {
@@ -138,6 +142,7 @@ void LinuxLocalMediaIndicator::FinishAfterEngine() noexcept {
   try {
     const auto claim = host_->snapshot();
     if (!claim) { MaybeClose(); return; }
+    if (claim->role == LocalMediaAsyncHost::Role::kVoiceMemo) return;
     engine_release_pending_ = true;
     const auto self = shared_from_this();
     const auto key = claim->key;
@@ -202,6 +207,8 @@ void LinuxLocalMediaIndicator::Dispatch(FlMethodCall* call) noexcept {
       return;
     }
     if (method == "release" && !host_->has_owner()) { reply->Finish(true, true); return; }
+    const auto claim = host_->snapshot();
+    Require(!claim || claim->role != LocalMediaAsyncHost::Role::kVoiceMemo);
     const auto key = host_->Binding(String(args, "token"), Text(String(args, "account")));
     Require(key.has_value());
     if (method == "release") {
@@ -262,6 +269,7 @@ void LinuxLocalMediaIndicator::Dispatch(FlMethodCall* call) noexcept {
 
 void LinuxLocalMediaIndicator::Stop(const AsyncMediaKey& key) noexcept {
   if (!OnThread() || detached_) return;
+  if (memo_ && memo_->Stop(key)) return;
   confirmed_recording_.reset();
   if (recording_permission_) recording_permission_->Changed();
   if (engine_drained_) { FinishAfterEngine(); return; }
@@ -313,7 +321,10 @@ void LinuxLocalMediaIndicator::MaybeClose() noexcept {
 }
 
 bool LinuxLocalMediaIndicator::Detach() {
-  if (!OnThread() || operations_ || replies_ || !host_->Detach()) return false;
+  if (!OnThread()) return false;
+  if (memo_) memo_->Retire();
+  if (operations_ || replies_ || !host_->Detach()) return false;
+  if (memo_) memo_->Detach();
   detached_ = true; on_close_ready = nullptr;
   if (recording_permission_) recording_permission_->Retire();
   if (close_source_) { g_source_remove(close_source_); close_source_ = 0; }

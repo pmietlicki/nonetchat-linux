@@ -84,16 +84,32 @@ std::optional<Binding> Parse(const Map& map) {
 }
 struct ReadBinding {
   std::string token, file, kind;
-  bool operator==(const ReadBinding& other) const { return token == other.token && file == other.file && kind == other.kind; }
+  bool memo = false, recover_memo = false;
+  bool operator==(const ReadBinding& other) const {
+    return token == other.token && file == other.file && kind == other.kind &&
+        memo == other.memo && recover_memo == other.recover_memo;
+  }
   Map Proof(bool released = false) const {
-    return {{Value("version"), Value(3)}, {Value("requestToken"), Value(token)},
+    Map proof{{Value("version"), Value(3)}, {Value("requestToken"), Value(token)},
       {Value("fileId"), Value(file)}, {Value("recordingKind"), Value(kind)}, {Value("released"), Value(released)}};
+    if (memo) proof[Value("filePurpose")] = Value("voiceMemo");
+    if (recover_memo) proof[Value("recoverMemoPrefix")] = Value(true);
+    return proof;
   }
 };
 std::optional<ReadBinding> ParseRead(const Map& map) {
   ReadBinding value{Text(map, "requestToken"), Text(map, "fileId"), Text(map, "recordingKind")};
   if (Integer(map, "version") != 3 || !Token(value.token) || !Token(value.file) ||
       (value.kind != "audio" && value.kind != "audioVideo")) return {};
+  if (Field(map, "filePurpose")) {
+    if (Text(map, "filePurpose") != "voiceMemo" || value.kind != "audio") return {};
+    value.memo = true;
+  }
+  if (const auto* recovery = Field(map, "recoverMemoPrefix")) {
+    const auto* requested = std::get_if<bool>(recovery);
+    if (!value.memo || !requested || !*requested) return {};
+    value.recover_memo = true;
+  }
   return value;
 }
 void ReadError(std::unique_ptr<Result>& reply, const ReadBinding& binding, bool released) noexcept {
@@ -123,7 +139,7 @@ struct Work {
   std::function<void()> notify;
   std::mutex decision_mutex;
   std::condition_variable decision_changed;
-  bool decided = false, admitted = false;
+  bool decided = false, admitted = false, recover_memo = false;
   std::atomic<bool> ready{false}, done{false}, failed{false};
   MonitorCodecFinished result;
   int ownership = -1;
@@ -152,7 +168,9 @@ struct Work {
     try {
       if (!retry_finish) {
         if (input) {
-          if (!process.Inspect(program, *input)) failed.store(true);
+          const auto opened = recover_memo ? process.InspectMemoPrefix(program, *input) :
+                                            process.Inspect(program, *input);
+          if (!opened) failed.store(true);
         } else {
           const bool opened = process.Start(program, output);
           ready.store(opened);
@@ -306,7 +324,8 @@ struct LinuxMonitorRecordingBridge::Impl : std::enable_shared_from_this<Impl> {
         const auto& value = *result.inspected;
         auto proof = selected->binding.Proof(true);
         proof[Value("codec")] = Value("audio/mp4a-latm");
-        proof[Value("bytes")] = Value(static_cast<std::int64_t>(value.file.bytes));
+        proof[Value("bytes")] = Value(static_cast<std::int64_t>(
+            selected->binding.recover_memo ? value.recovered_bytes : value.file.bytes));
         proof[Value("durationUs")] = Value(value.duration_us);
         proof[Value("sampleRate")] = Value(static_cast<std::int64_t>(value.sample_rate));
         proof[Value("channels")] = Value(static_cast<std::int64_t>(value.channels));
@@ -314,6 +333,11 @@ struct LinuxMonitorRecordingBridge::Impl : std::enable_shared_from_this<Impl> {
         proof[Value("secondSampleUs")] = Value(value.second_audio_us);
         proof[Value("endSampleUs")] = Value(value.last_audio_us);
         proof[Value("sha256")] = Value(value.sha256);
+        if (selected->binding.recover_memo) {
+          proof[Value("sourceBytes")] = Value(static_cast<std::int64_t>(value.file.bytes));
+          proof[Value("recoveredSha256")] = Value(value.recovered_sha256);
+          proof[Value("repairFormat")] = Value("prefixOnly");
+        }
         if (selected->binding.kind == "audioVideo") {
           proof[Value("videoCodec")] = Value("video/vp8");
           proof[Value("videoFrames")] = Value(static_cast<std::int64_t>(value.video_frames));
@@ -348,8 +372,12 @@ struct LinuxMonitorRecordingBridge::Impl : std::enable_shared_from_this<Impl> {
     if (!selected->engine || root.empty()) { ReadError(reply, binding, true); return; }
     selected->work = std::make_shared<Work>();
     selected->work->program = program;
-    selected->work->output = {root, account, binding.file, digest, path, binding.kind == "audioVideo" ? MonitorRecordingContainer::audio_video_matroska : MonitorRecordingContainer::audio_m4a,
-        static_cast<std::uint64_t>(*budget), -1};
+    selected->work->recover_memo = binding.recover_memo;
+    const auto container = binding.memo ? MonitorRecordingContainer::voice_memo_m4a :
+        binding.kind == "audioVideo" ? MonitorRecordingContainer::audio_video_matroska :
+                                       MonitorRecordingContainer::audio_m4a;
+    selected->work->output = {root, account, binding.file, digest, path, container,
+                              static_cast<std::uint64_t>(*budget), -1};
     selected->work->input = MonitorMediaInput{selected->work->output, static_cast<std::uint64_t>(*bytes), hash};
     const auto weak = weak_from_this();
     selected->work->notify = [weak] { if (const auto self = weak.lock()) self->Post(); };
@@ -580,7 +608,8 @@ bool LinuxMonitorRecordingBridge::Handle(const flutter::MethodCall<Value>& call,
   const auto& method = call.method_name();
   if (method != "nonetLinuxRecordingCapabilities" && method != "nonetLinuxRecordingStart" &&
       method != "nonetLinuxRecordingState" && method != "nonetLinuxRecordingStop" &&
-      method != "nonetLinuxInspectCapabilities" && method != "nonetLinuxInspectMedia" && method != "nonetLinuxInspectStop") return false;
+      method != "nonetLinuxInspectCapabilities" && method != "nonetLinuxInspectMedia" &&
+      method != "nonetLinuxInspectMemoPrefix" && method != "nonetLinuxInspectStop") return false;
   if (!self || !self->OnThread()) {
     if (reply) { auto owned = std::move(reply); owned->Error("nonet_recording_unavailable", "Local recording unavailable"); }
     return true;
@@ -595,13 +624,19 @@ bool LinuxMonitorRecordingBridge::Handle(const flutter::MethodCall<Value>& call,
       return true;
     }
     const auto* args = call.arguments() ? std::get_if<Map>(call.arguments()) : nullptr;
-    if (method == "nonetLinuxInspectMedia" || method == "nonetLinuxInspectStop") {
+    if (method == "nonetLinuxInspectMedia" || method == "nonetLinuxInspectMemoPrefix" ||
+        method == "nonetLinuxInspectStop") {
       const auto read = args ? ParseRead(*args) : std::nullopt;
       if (!read) {
         if (reply) { auto owned = std::move(reply); owned->Error("nonet_inspection_unavailable", "Local inspection unavailable"); }
         return true;
       }
-      if (method == "nonetLinuxInspectMedia") { self->StartRead(*args, *read, reply); return true; }
+      if (method != "nonetLinuxInspectStop") {
+        if (read->recover_memo != (method == "nonetLinuxInspectMemoPrefix")) {
+          ReadError(reply, *read, true);
+        } else self->StartRead(*args, *read, reply);
+        return true;
+      }
       const auto selected = self->reader;
       if (!selected || !(selected->binding == *read)) { Success(reply, read->Proof(true)); return true; }
       if (selected->stop) { ReadError(reply, *read, self->ReadReleased(selected)); return true; }

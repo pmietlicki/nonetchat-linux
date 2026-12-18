@@ -76,9 +76,14 @@ class MonitorCodecProcess final {
   bool Start(const MonitorCodecProgram& program, const MonitorMediaOutput& output) noexcept;
   // Exclusive read-only purpose. No writer or source can be admitted afterward.
   bool Inspect(const MonitorCodecProgram& program, const MonitorMediaInput& input) noexcept;
+  // Inspect the admitted, shorter view of this exact owned memo. The reply
+  // separately attests its prefix and the complete original file.
+  bool InspectMemoPrefix(const MonitorCodecProgram& program,
+                         const MonitorMediaInput& input) noexcept;
   // Exclusive, previously inspected local file. Open/seek return no PCM;
-  // each pull is one credit for at most 1024 owned mono16k samples. A received
-  // reply can contain a content error; none of these replies releases the loan.
+  // each pull is one credit for at most 1024 owned mono samples at the
+  // admitted rate. A received reply can contain a content error. Only Finish
+  // can release the loan.
   MonitorCodecAudioRead OpenAudio(const MonitorCodecProgram& program, const MonitorMediaInput& input) noexcept;
   MonitorCodecAudioRead PullAudio() noexcept;
   MonitorCodecAudioRead SeekAudio(std::int64_t position_us) noexcept;

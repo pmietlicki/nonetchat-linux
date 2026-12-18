@@ -412,16 +412,16 @@ class AudioAdmission {
   void Retire() { stop_ = Stop::retired; }
   std::optional<DurationPatch> PrefixPatch(bool native_closed,
                                            bool expected_quota_failure) const {
-    if (!native_closed || !expected_quota_failure || pending_ || !init_ ||
-        !fragments_ || samples_ < 2 ||
+    if (!native_closed || !expected_quota_failure || pending_ ||
         (stop_ != Stop::bytes && stop_ != Stop::duration &&
          stop_ != Stop::queue))
       return {};
-    const auto value =
-        ScaleCeil(ticks_, init_->track_scale, init_->movie_scale);
-    if (!value || (!init_->wide_duration && *value > 0xffffffffu)) return {};
-    return DurationPatch{init_->duration_offset, *value,
-                         init_->wide_duration ? 8u : 4u};
+    return CommittedDuration();
+  }
+  // The reader holds a closed, pinned file. A validated but physically short
+  // final reservation contributes neither samples nor ticks.
+  std::optional<DurationPatch> InterruptedPatch() const {
+    return stop_ == Stop::none ? CommittedDuration() : std::nullopt;
   }
   Stop stop() const { return stop_; }
   std::uint64_t end() const { return end_; }
@@ -429,6 +429,14 @@ class AudioAdmission {
   std::uint64_t fragments() const { return fragments_; }
 
  private:
+  std::optional<DurationPatch> CommittedDuration() const {
+    if (!init_ || !fragments_ || samples_ < 2) return {};
+    const auto value =
+        ScaleCeil(ticks_, init_->track_scale, init_->movie_scale);
+    if (!value || (!init_->wide_duration && *value > 0xffffffffu)) return {};
+    return DurationPatch{init_->duration_offset, *value,
+                         init_->wide_duration ? 8u : 4u};
+  }
   static bool Same(const Plan& a, const Plan& b) {
     return a.generation == b.generation && a.begin == b.begin &&
            a.end == b.end && a.ticks == b.ticks && a.samples == b.samples;

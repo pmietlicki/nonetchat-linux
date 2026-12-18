@@ -29,13 +29,15 @@ struct MonitorMediaInspected {
   std::int64_t first_video_us = 0, second_video_us = 0, last_video_us = 0;
   std::uint32_t sample_rate = 0, channels = 0;
   std::string sha256;
+  std::uint64_t recovered_bytes = 0;
+  std::string recovered_sha256;
 };
 
 struct MonitorMediaInspectionCalls {
   MonitorRecordingFile::Calls file;
   // Native trusted injection for isolated fault/sanitizer tests. Production
   // applies the process-local address-space limit before opening payload IO.
-  std::function<bool(unsigned)> protect_memory;
+  std::function<bool(unsigned, bool voice_memo)> protect_memory;
   MonitorMediaInspectionCalls();
 };
 
@@ -46,7 +48,8 @@ struct MonitorMediaInspectionCalls {
 // never grants metadata; unknown closure remains distinct from content failure.
 MonitorMediaInspected InspectMonitorMedia(const MonitorMediaInput& input,
     const std::atomic<bool>& cancelled,
-    MonitorMediaInspectionCalls calls = MonitorMediaInspectionCalls()) noexcept;
+    MonitorMediaInspectionCalls calls = MonitorMediaInspectionCalls(),
+    bool recover_memo = false) noexcept;
 
 }  // namespace nonet
 #endif

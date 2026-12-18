@@ -30,6 +30,11 @@
       "sourceSha256": "f35b6f7a0351815f509d97a0643ab29121136bc56c1677845cbf13046ec97514",
       "transform": "copy"
     },
+    "linux/native/local_monitor_pulse_server.h": {
+      "sha256": "b701955bf9783539e6919e3ef9a77cb0a1f9635604d7b6b263adc306de18d934",
+      "sourceSha256": "b701955bf9783539e6919e3ef9a77cb0a1f9635604d7b6b263adc306de18d934",
+      "transform": "copy"
+    },
     "linux/native/monitor_audio_decoder.h": {
       "sha256": "ad97372f42ef49185ba808907a3eb0f4a74aaf3c9aa387a7f95f3584e538e1e8",
       "sourceSha256": "ad97372f42ef49185ba808907a3eb0f4a74aaf3c9aa387a7f95f3584e538e1e8",
@@ -41,13 +46,13 @@
       "transform": "copy"
     },
     "linux/native/monitor_codec_process.cc": {
-      "sha256": "c615a10eaec1134b4d7c02cd0064ade6fe461ae565221ebdc455f3974f2caae0",
-      "sourceSha256": "c615a10eaec1134b4d7c02cd0064ade6fe461ae565221ebdc455f3974f2caae0",
+      "sha256": "abfe86e43dd28e572b207a667852bb384e743b9a4b6099a0f0969dd43268586a",
+      "sourceSha256": "abfe86e43dd28e572b207a667852bb384e743b9a4b6099a0f0969dd43268586a",
       "transform": "copy"
     },
     "linux/native/monitor_codec_process.h": {
-      "sha256": "17ac95050f84a488fa7736c7d2c0227fb5a60761616f2db6cf517a730c64320f",
-      "sourceSha256": "17ac95050f84a488fa7736c7d2c0227fb5a60761616f2db6cf517a730c64320f",
+      "sha256": "d6d339a25bb7ed6090df6ccb9d695183698adf83752649488bb5e04aa6ae6329",
+      "sourceSha256": "d6d339a25bb7ed6090df6ccb9d695183698adf83752649488bb5e04aa6ae6329",
       "transform": "copy"
     },
     "linux/native/monitor_codec_runtime.h": {
@@ -56,8 +61,8 @@
       "transform": "copy"
     },
     "linux/native/monitor_codec_worker.cc": {
-      "sha256": "18a45cbbaf54e2e25f59dd50115f918e94ce7a13bd53b77fb3ae62fc603a376d",
-      "sourceSha256": "18a45cbbaf54e2e25f59dd50115f918e94ce7a13bd53b77fb3ae62fc603a376d",
+      "sha256": "926a9b5bcbbc63c1d16f75ed910c890a6c1eff598405b3662d45c2eb9312c3f1",
+      "sourceSha256": "926a9b5bcbbc63c1d16f75ed910c890a6c1eff598405b3662d45c2eb9312c3f1",
       "transform": "copy"
     },
     "linux/native/monitor_codec_worker.h": {
@@ -66,18 +71,18 @@
       "transform": "copy"
     },
     "linux/native/monitor_container_budget.cc": {
-      "sha256": "412d46b59749f9037431e4f0d6d21f2ef50a55a4ae2115a8dc08b6c7c4409d9a",
-      "sourceSha256": "412d46b59749f9037431e4f0d6d21f2ef50a55a4ae2115a8dc08b6c7c4409d9a",
+      "sha256": "7745f7c44e22ef0a887e686536763b2315c8319223b190975e19129d051456e0",
+      "sourceSha256": "7745f7c44e22ef0a887e686536763b2315c8319223b190975e19129d051456e0",
       "transform": "copy"
     },
     "linux/native/monitor_container_budget.h": {
-      "sha256": "84bfc63cc904f37cda235a00793b6094d8dd3ff41e65478f23a17b5c24ed1c37",
-      "sourceSha256": "84bfc63cc904f37cda235a00793b6094d8dd3ff41e65478f23a17b5c24ed1c37",
+      "sha256": "63828a78487f7a97aaa30df666614f0e4b2947a6aa59b67fba815deb8167d046",
+      "sourceSha256": "63828a78487f7a97aaa30df666614f0e4b2947a6aa59b67fba815deb8167d046",
       "transform": "copy"
     },
     "linux/native/monitor_inspection_memory.h": {
-      "sha256": "7f9a88cd34b17f86af16d20278f2dd3fb4b14d072524a5607dfe254fa7ae258c",
-      "sourceSha256": "7f9a88cd34b17f86af16d20278f2dd3fb4b14d072524a5607dfe254fa7ae258c",
+      "sha256": "b56bcd7556d23f1b528a458c91fbc55afb825f4b924ee1ed0b63a13802774bb6",
+      "sourceSha256": "b56bcd7556d23f1b528a458c91fbc55afb825f4b924ee1ed0b63a13802774bb6",
       "transform": "copy"
     },
     "linux/native/monitor_media_decoder.h": {
@@ -86,18 +91,18 @@
       "transform": "copy"
     },
     "linux/native/monitor_media_inspector.cc": {
-      "sha256": "33e620795030ead516edeff01fbd8cd6b431c77979fc83f4db3df7741a141512",
-      "sourceSha256": "33e620795030ead516edeff01fbd8cd6b431c77979fc83f4db3df7741a141512",
+      "sha256": "9f689cc45c2214e3dd22a5550dad3a5959e45a6bd92f9550247be1aeedc5b141",
+      "sourceSha256": "9f689cc45c2214e3dd22a5550dad3a5959e45a6bd92f9550247be1aeedc5b141",
       "transform": "copy"
     },
     "linux/native/monitor_media_inspector.h": {
-      "sha256": "76fce94f2babbf61dea4f00fd90d23ed5369249abb59ccdafd135830d2da941f",
-      "sourceSha256": "76fce94f2babbf61dea4f00fd90d23ed5369249abb59ccdafd135830d2da941f",
+      "sha256": "c2d19305a73e9ad1916595238e451058c0d0a862d9113054d0d2f0eef4f0266e",
+      "sourceSha256": "c2d19305a73e9ad1916595238e451058c0d0a862d9113054d0d2f0eef4f0266e",
       "transform": "copy"
     },
     "linux/native/monitor_media_writer.cc": {
-      "sha256": "1a584c85564ac9e119e9678c1f4902647d4b42da4cb5883680cc6ad88be719a8",
-      "sourceSha256": "1a584c85564ac9e119e9678c1f4902647d4b42da4cb5883680cc6ad88be719a8",
+      "sha256": "9793300ba1ad20b937812f1317540c0ea27ab1a56b3ecb95258b821bdcddd0e3",
+      "sourceSha256": "9793300ba1ad20b937812f1317540c0ea27ab1a56b3ecb95258b821bdcddd0e3",
       "transform": "copy"
     },
     "linux/native/monitor_media_writer.h": {
@@ -106,8 +111,8 @@
       "transform": "copy"
     },
     "linux/native/monitor_preview_bridge_linux.cc": {
-      "sha256": "cb5624925eea1e856007595a5e6e1a1b082a489093402fa2219c3b5bd06b8afd",
-      "sourceSha256": "cb5624925eea1e856007595a5e6e1a1b082a489093402fa2219c3b5bd06b8afd",
+      "sha256": "719185b8f84a0479be6337e83e71edc31a47f560a60798342e5cd164a7a7d8f8",
+      "sourceSha256": "719185b8f84a0479be6337e83e71edc31a47f560a60798342e5cd164a7a7d8f8",
       "transform": "copy"
     },
     "linux/native/monitor_preview_bridge_linux.h": {
@@ -116,13 +121,13 @@
       "transform": "copy"
     },
     "linux/native/monitor_preview_output.cc": {
-      "sha256": "6e9ff590393e806250754ddc551ed508603679881ded95129bda3ac5ca59e369",
-      "sourceSha256": "6e9ff590393e806250754ddc551ed508603679881ded95129bda3ac5ca59e369",
+      "sha256": "9ca13c74d254a70f855386dc9a366bd103f846b615e41daaa9ce0df2a0b6e27f",
+      "sourceSha256": "9ca13c74d254a70f855386dc9a366bd103f846b615e41daaa9ce0df2a0b6e27f",
       "transform": "copy"
     },
     "linux/native/monitor_preview_output.h": {
-      "sha256": "e99bd76b135698f7ef6336632206478bc8d1a15f9f5c53a0c2f427419338ea74",
-      "sourceSha256": "e99bd76b135698f7ef6336632206478bc8d1a15f9f5c53a0c2f427419338ea74",
+      "sha256": "3eab4bc158298ae780693f0e477cbca744decfe46b610698d0264757948e928d",
+      "sourceSha256": "3eab4bc158298ae780693f0e477cbca744decfe46b610698d0264757948e928d",
       "transform": "copy"
     },
     "linux/native/monitor_preview_texture.cc": {
@@ -156,8 +161,8 @@
       "transform": "copy"
     },
     "linux/native/monitor_recording_bridge_linux.cc": {
-      "sha256": "620013c026f61af9bcdf04718635cb67796bf7cbdda4e64a0e39922013f0d320",
-      "sourceSha256": "620013c026f61af9bcdf04718635cb67796bf7cbdda4e64a0e39922013f0d320",
+      "sha256": "02a7ad86fce4527f4b9841267347a4bee8c6441d76eb5bb58c7d5c67244133d4",
+      "sourceSha256": "02a7ad86fce4527f4b9841267347a4bee8c6441d76eb5bb58c7d5c67244133d4",
       "transform": "copy"
     },
     "linux/native/monitor_recording_bridge_linux.h": {
@@ -166,13 +171,13 @@
       "transform": "copy"
     },
     "linux/native/monitor_recording_file.cc": {
-      "sha256": "809756e9a423e1d1767d8c7c1c830115980deb30d67224e956f5ad540c3a2d93",
-      "sourceSha256": "809756e9a423e1d1767d8c7c1c830115980deb30d67224e956f5ad540c3a2d93",
+      "sha256": "f7284349dd1747afdf4477d3e7c51ea4cbb108241f680994492fec8ea6ea8559",
+      "sourceSha256": "f7284349dd1747afdf4477d3e7c51ea4cbb108241f680994492fec8ea6ea8559",
       "transform": "copy"
     },
     "linux/native/monitor_recording_file.h": {
-      "sha256": "48d578096bc22f617e64823a9a1d3162904a544931bc311668f6cedcf5844ce8",
-      "sourceSha256": "48d578096bc22f617e64823a9a1d3162904a544931bc311668f6cedcf5844ce8",
+      "sha256": "f4a9626c493c782bc80126c9fe53a4a648bc1befe2399045b661e0f466be14de",
+      "sourceSha256": "f4a9626c493c782bc80126c9fe53a4a648bc1befe2399045b661e0f466be14de",
       "transform": "copy"
     },
     "linux/native/monitor_recording_ipc.cc": {
@@ -225,6 +230,31 @@
       "sourceSha256": "4ac75a94f16ba06e2e7c4ae8445194c6489d1b08a4ae112b0121ce2b62b00912",
       "transform": "copy"
     },
+    "linux/native/monitor_voice_memo_fragments.h": {
+      "sha256": "a656581b63f87a4cb618e0dc5cac8aeb898e193c01dfe9503444c772bf87e8b9",
+      "sourceSha256": "a656581b63f87a4cb618e0dc5cac8aeb898e193c01dfe9503444c772bf87e8b9",
+      "transform": "copy"
+    },
+    "linux/native/voice_memo_input.cc": {
+      "sha256": "cc307e248493d5cd309ba72b6c7e66728e8cb1365d80e66c8792f8fb92bfc6ee",
+      "sourceSha256": "cc307e248493d5cd309ba72b6c7e66728e8cb1365d80e66c8792f8fb92bfc6ee",
+      "transform": "copy"
+    },
+    "linux/native/voice_memo_input.h": {
+      "sha256": "bbd3dd62e07fd0cf663766f5127b14993f288824a7c2ee87af8d06b3135ca616",
+      "sourceSha256": "bbd3dd62e07fd0cf663766f5127b14993f288824a7c2ee87af8d06b3135ca616",
+      "transform": "copy"
+    },
+    "linux/native/voice_memo_take.cc": {
+      "sha256": "90abced210deebdc19ca262c15ceb875fa4800a654393c4e994a924b0549bc3d",
+      "sourceSha256": "90abced210deebdc19ca262c15ceb875fa4800a654393c4e994a924b0549bc3d",
+      "transform": "copy"
+    },
+    "linux/native/voice_memo_take.h": {
+      "sha256": "6669a4e52458f958b8d6e5f278ed02b214da1352f88b2d65bdfb2079066a4cf6",
+      "sourceSha256": "6669a4e52458f958b8d6e5f278ed02b214da1352f88b2d65bdfb2079066a4cf6",
+      "transform": "copy"
+    },
     "linux/native/webrtc_dispatch.cc": {
       "sha256": "708fa4d910e43ed4100d5dffef55ff4b65290c7f79ce021857e40671fa11e8df",
       "sourceSha256": "708fa4d910e43ed4100d5dffef55ff4b65290c7f79ce021857e40671fa11e8df",
@@ -246,18 +276,18 @@
       "transform": "copy"
     },
     "linux/runner/CMakeLists.txt": {
-      "sha256": "c7b4a43f85fcc03423123766e7f08edabfd726609bd2e306e78793350842c654",
-      "sourceSha256": "c7b4a43f85fcc03423123766e7f08edabfd726609bd2e306e78793350842c654",
+      "sha256": "b02b90f08de3f47fe31fffd1404a0756dcb4380e1ee409912f0d0b617c49831f",
+      "sourceSha256": "b02b90f08de3f47fe31fffd1404a0756dcb4380e1ee409912f0d0b617c49831f",
       "transform": "copy"
     },
     "linux/runner/local_media_indicator.cc": {
-      "sha256": "1f944f41d03abc6c8162d0dac56167b6c94a737d365d90af5f51a83069eabb26",
-      "sourceSha256": "1f944f41d03abc6c8162d0dac56167b6c94a737d365d90af5f51a83069eabb26",
+      "sha256": "20e9e16c46752694856d604151f6f7d192ed4112cd636a0bdc5d68804f5200f3",
+      "sourceSha256": "20e9e16c46752694856d604151f6f7d192ed4112cd636a0bdc5d68804f5200f3",
       "transform": "copy"
     },
     "linux/runner/local_media_indicator.h": {
-      "sha256": "e2111ec0189e3c7e5c50694a394635a2846a5acbf70de4179b39d04fbce9b4ac",
-      "sourceSha256": "e2111ec0189e3c7e5c50694a394635a2846a5acbf70de4179b39d04fbce9b4ac",
+      "sha256": "00bc7836dffb76728658c9d4ceceb129b5245248b939b568698f1fc4f40cf752",
+      "sourceSha256": "00bc7836dffb76728658c9d4ceceb129b5245248b939b568698f1fc4f40cf752",
       "transform": "copy"
     },
     "linux/runner/local_media_presentation.cc": {
@@ -276,8 +306,8 @@
       "transform": "copy"
     },
     "linux/runner/my_application.cc": {
-      "sha256": "c0e5ffa8269283dc1cca62b3da30052cd2deb785680edb0d88eb4902f5755474",
-      "sourceSha256": "c0e5ffa8269283dc1cca62b3da30052cd2deb785680edb0d88eb4902f5755474",
+      "sha256": "56dc475d85e5a5c6ad0fc5bee0b88a5e1fe9689979d12488876c7581e7d9dc1a",
+      "sourceSha256": "56dc475d85e5a5c6ad0fc5bee0b88a5e1fe9689979d12488876c7581e7d9dc1a",
       "transform": "copy"
     },
     "linux/runner/my_application.h": {
@@ -295,9 +325,24 @@
       "sourceSha256": "6c616f85b24ff735d70b67f88df0875e6865a968abbfeb371687e8f042898aaf",
       "transform": "copy"
     },
+    "linux/runner/voice_memo_window.cc": {
+      "sha256": "9376be2c669e16850688b8b41c26a73acaea6767923e028c64584a39571efc9f",
+      "sourceSha256": "9376be2c669e16850688b8b41c26a73acaea6767923e028c64584a39571efc9f",
+      "transform": "copy"
+    },
+    "linux/runner/voice_memo_window.h": {
+      "sha256": "89f201c30965ace2924ab7450cf7dbf43111995f524bb22a81d28c5bc771ee17",
+      "sourceSha256": "89f201c30965ace2924ab7450cf7dbf43111995f524bb22a81d28c5bc771ee17",
+      "transform": "copy"
+    },
     "native/fmp4_audio_admission.h": {
-      "sha256": "447bd10f5a3b3461a7a64fd2ebf62cae98348c664bbb02f8b78c535d3e765277",
-      "sourceSha256": "447bd10f5a3b3461a7a64fd2ebf62cae98348c664bbb02f8b78c535d3e765277",
+      "sha256": "a8c20f5c829cc4533cb0d9057f877f179451de25228bc221ea15301bf51ae4b8",
+      "sourceSha256": "a8c20f5c829cc4533cb0d9057f877f179451de25228bc221ea15301bf51ae4b8",
+      "transform": "copy"
+    },
+    "native/fmp4_audio_recovery.h": {
+      "sha256": "e48f5cd87b8ca3ad4a823c54abe974e2cd6e5cb2bf8e08191956557b21d38530",
+      "sourceSha256": "e48f5cd87b8ca3ad4a823c54abe974e2cd6e5cb2bf8e08191956557b21d38530",
       "transform": "copy"
     },
     "native/fmp4_av_admission.h": {
@@ -306,13 +351,13 @@
       "transform": "copy"
     },
     "native/local_media_async_host.h": {
-      "sha256": "129de5c0df6f0718fe89454a9a3a3653081f48f7b7d7554cb7f1edbc66b15a1d",
-      "sourceSha256": "129de5c0df6f0718fe89454a9a3a3653081f48f7b7d7554cb7f1edbc66b15a1d",
+      "sha256": "bfc80c0f1b5d6ef3e76deca00a0b29e9badd4f903af843261d30a1bf28c5f30d",
+      "sourceSha256": "bfc80c0f1b5d6ef3e76deca00a0b29e9badd4f903af843261d30a1bf28c5f30d",
       "transform": "copy"
     },
     "native/local_media_ownership.h": {
-      "sha256": "4da7dc6ee31149171eba7be3d60158f212a5eb05f9f8a08982918c8b7346cddf",
-      "sourceSha256": "4da7dc6ee31149171eba7be3d60158f212a5eb05f9f8a08982918c8b7346cddf",
+      "sha256": "da326458bc3ebb33b4e6f526abc66438bfaa344882002750ee3f21a3eb2f30c4",
+      "sourceSha256": "da326458bc3ebb33b4e6f526abc66438bfaa344882002750ee3f21a3eb2f30c4",
       "transform": "copy"
     },
     "native/local_pcm_queue.h": {
@@ -331,8 +376,8 @@
       "transform": "copy"
     },
     "tool/cmake/local_media_plugins.cmake": {
-      "sha256": "7aebd35c3baf307de5f5e814a5f2129de6cdc10db9f569a753f2d800488d8fb9",
-      "sourceSha256": "7aebd35c3baf307de5f5e814a5f2129de6cdc10db9f569a753f2d800488d8fb9",
+      "sha256": "a90fc7f61a88a437517dc07e53f07e93b50d0c28703528fe267fce344b133df6",
+      "sourceSha256": "a90fc7f61a88a437517dc07e53f07e93b50d0c28703528fe267fce344b133df6",
       "transform": "copy"
     },
     "tool/cmake/webrtc_linux_scope.cmake": {
@@ -428,6 +473,6 @@
   },
   "platform": "linux",
   "schema": 1,
-  "sourceRevision": "f41d19199939c41d435e8b484c5bb20f4f083362",
-  "version": "0.5.0"
+  "sourceRevision": "1f80631b7775fcfdb7454a6b9b135e0bea86e6e7",
+  "version": "0.5.1"
 }

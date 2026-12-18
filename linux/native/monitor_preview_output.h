@@ -1,6 +1,7 @@
 #ifndef NONET_LINUX_MONITOR_PREVIEW_OUTPUT_H_
 #define NONET_LINUX_MONITOR_PREVIEW_OUTPUT_H_
 
+#include "local_monitor_pulse_server.h"
 #include "monitor_codec_process.h"
 #include <functional>
 #include <memory>
@@ -20,14 +21,8 @@ struct MonitorPreviewState {
   std::int64_t duration_us = 0, position_us = 0;
   std::uint64_t revision = 0, submitted_samples = 0;
   std::uint64_t command = 0, acknowledged = 0;
+  std::int32_t rate_percent = 100;
 };
-
-// One explicit local Unix endpoint, never an address received from a peer.
-// Selects an absolute Unix socket from PULSE_SERVER, otherwise the ordinary
-// PULSE_RUNTIME_PATH / XDG_RUNTIME_DIR endpoint. No TCP, X11, DNS or autospawn.
-// The injected environment is for native tests; production uses getenv.
-std::optional<std::string> LocalMonitorPulseServer(
-    const std::function<std::string(const char*)>& environment);
 
 // Blocking output kernel for a previously inspected, owned AAC or AAC/VP8
 // file. Video additionally requires its original image publisher/retirement. Run belongs to an outer consuming worker; no codec IO runs on the
@@ -55,7 +50,9 @@ class MonitorPreviewOutput final {
   MonitorPreviewOutput& operator=(const MonitorPreviewOutput&) = delete;
 
   static bool Available() noexcept;
-  void Run(const MonitorCodecProgram& program, const MonitorMediaInput& input) noexcept;
+  static bool RateAvailable() noexcept;
+  void Run(const MonitorCodecProgram& program, const MonitorMediaInput& input,
+           bool variable_rate = false) noexcept;
   // Consuming worker only, after the outer owner has joined Run. Retries only
   // the retained original process drain. Never reopens media, retries an
   // uncertain descriptor close or reuses an unproven pthread identity.
@@ -63,6 +60,7 @@ class MonitorPreviewOutput final {
   std::optional<std::uint64_t> Play() noexcept;
   std::optional<std::uint64_t> Pause() noexcept;
   std::optional<std::uint64_t> Seek(std::int64_t position_us) noexcept;
+  std::optional<std::uint64_t> SetRate(std::int32_t percent) noexcept;
   void Refresh() noexcept;
   void Stop() noexcept;
   MonitorPreviewState State() const noexcept;

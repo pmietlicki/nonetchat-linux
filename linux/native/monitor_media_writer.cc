@@ -73,7 +73,9 @@ struct MonitorMediaWriter::Impl {
   SwrContext* resampler = nullptr;
   std::array<float, 1024> scratch{};
   std::uint32_t input_rate = 0, input_channels = 0;
-  int audio_used = 0, stream_count = 1;
+  int audio_used = 0, stream_count = 1, audio_rate = 16000;
+  int fragment_packets = 0;
+  bool voice_memo = false, first_fragment = true;
   int resampler_reflection = 0;
   std::size_t pending_count = 0, pending_bytes = 0;
   std::int64_t position = 0, length = 0, encoded_audio = 0, encoded_video = 0, audio_origin = 0;
@@ -116,24 +118,28 @@ struct MonitorMediaWriter::Impl {
     if (base < 0 || (offset < 0 && offset < -base) ||
         (offset > 0 && base > std::numeric_limits<std::int64_t>::max() - offset)) return AVERROR(EINVAL);
     const auto target = base + offset;
-    if (target < 0 || target > owner.length) return AVERROR(EINVAL);
+    if (target < 0 || target > owner.length ||
+        (owner.voice_memo && target != owner.length)) return AVERROR(EINVAL);
     return owner.position = target;
   }
   void Open(const MonitorMediaOutput& output, MonitorRecordingFile::Calls calls) {
     Require(MonitorRecordingRuntimeAllowed(), MonitorMediaWriteFailure::library);
-    Require(output.container == MonitorRecordingContainer::audio_m4a ||
-        output.container == MonitorRecordingContainer::audio_video_matroska, MonitorMediaWriteFailure::input);
+    voice_memo = output.container == MonitorRecordingContainer::voice_memo_m4a;
+    const bool video = output.container == MonitorRecordingContainer::audio_video_matroska;
+    Require(voice_memo || video || output.container == MonitorRecordingContainer::audio_m4a,
+        MonitorMediaWriteFailure::input);
     file = std::make_unique<MonitorRecordingFile>(output.support, output.account_hash, output.id,
         output.binding, output.container, false, output.byte_budget, output.borrowed_ownership, std::move(calls));
     Require(file->Prepare(output.requested_path), MonitorMediaWriteFailure::io);
     byte_budget = output.byte_budget;
-    stream_count = output.container == MonitorRecordingContainer::audio_m4a ? 1 : 2;
+    stream_count = video ? 2 : 1;
+    audio_rate = voice_memo ? 44100 : 16000;
     // The buffer is FFmpeg's avio_read_callback.c example's 4096 bytes.
     auto* buffer = static_cast<std::uint8_t*>(av_malloc(4096));
     Require(buffer != nullptr, MonitorMediaWriteFailure::allocation);
     io = avio_alloc_context(buffer, 4096, 1, this, nullptr, Write, Seek);
     if (!io) { av_free(buffer); throw std::bad_alloc(); }
-    io->seekable = AVIO_SEEKABLE_NORMAL;
+    io->seekable = voice_memo ? 0 : AVIO_SEEKABLE_NORMAL;
     Native(avformat_alloc_output_context2(&format, nullptr, stream_count == 1 ? "ipod" : "matroska", nullptr));
     Require(format != nullptr, MonitorMediaWriteFailure::allocation);
     format->pb = io;
@@ -148,11 +154,11 @@ struct MonitorMediaWriter::Impl {
       Require(context != nullptr, MonitorMediaWriteFailure::allocation);
       context->thread_count = 1;
       if (!index) {
-        context->sample_rate = 16000;
+        context->sample_rate = audio_rate;
         context->sample_fmt = AV_SAMPLE_FMT_FLTP;
-        context->bit_rate = 20000;
+        context->bit_rate = voice_memo ? 64000 : 20000;
         context->profile = AV_PROFILE_AAC_LOW;
-        context->time_base = AVRational{1, 16000};
+        context->time_base = AVRational{1, audio_rate};
         av_channel_layout_default(&context->ch_layout, 1);
       } else {
         context->width = NormalizedMonitorVideo::width;
@@ -182,12 +188,12 @@ struct MonitorMediaWriter::Impl {
     audio_frame.reset(av_frame_alloc());
     Require(audio_frame != nullptr, MonitorMediaWriteFailure::allocation);
     audio_frame->format = codec[0]->sample_fmt;
-    audio_frame->sample_rate = 16000;
+    audio_frame->sample_rate = audio_rate;
     audio_frame->nb_samples = codec[0]->frame_size;
     Native(av_channel_layout_copy(&audio_frame->ch_layout, &codec[0]->ch_layout));
     Native(av_frame_get_buffer(audio_frame.get(), 0));
-    Require(container_budget.Prepare(*format), MonitorMediaWriteFailure::library);
-    Native(avformat_write_header(format, nullptr));
+    Require(container_budget.Prepare(*format, voice_memo), MonitorMediaWriteFailure::library);
+    Native(WriteMonitorContainerHeader(*format, voice_memo));
     avio_flush(io);
     Check(io->error, MonitorMediaWriteFailure::io);
     started = true;
@@ -216,6 +222,12 @@ struct MonitorMediaWriter::Impl {
     }
     return size;
   }
+  void FlushMemo() {
+    Native(FlushMonitorVoiceMemoFragment(*format, first_fragment));
+    avio_flush(io);
+    Check(io->error, MonitorMediaWriteFailure::io);
+    fragment_packets = 0;
+  }
   void FlushPending() {
     for (;;) {
       int index;
@@ -228,6 +240,10 @@ struct MonitorMediaWriter::Impl {
       // av_write_frame does not take our reference and adds no interleaving
       // queue. Unlike max_interleave_delta alone, our queue has byte/count caps.
       Native(av_write_frame(format, next.packet.get()));
+      // One second is the existing local PCM bound. Cut on an AAC frame
+      // boundary before the muxer's private buffer can exceed that interval.
+      if (voice_memo && ++fragment_packets == audio_rate / codec[0]->frame_size)
+        FlushMemo();
       pending_bytes -= next.bytes;
       --pending_count;
       pending[index].pop_front();
@@ -312,7 +328,7 @@ struct MonitorMediaWriter::Impl {
   }
   void AcceptConverted(const float* data, int count) {
     Require(count >= 0 && count <= static_cast<int>(scratch.size()) &&
-        result.audio_frames <= MonitorMediaWriter::max_duration_ns / second * 16000 - count,
+        result.audio_frames <= MonitorMediaWriter::max_duration_ns / second * audio_rate - count,
         MonitorMediaWriteFailure::duration);
     result.audio_frames += count;
     while (count) {
@@ -391,12 +407,13 @@ struct MonitorMediaWriter::Impl {
     // the public upper bound then covers conversion AND the eventual flush.
     const auto pending = swr_get_out_samples(resampler, next_frames + resampler_reflection);
     Native(pending);
-    return std::min<std::uint64_t>(MonitorMediaWriter::max_duration_ns / second * 16000,
+    return std::min<std::uint64_t>(MonitorMediaWriter::max_duration_ns / second * audio_rate,
         static_cast<std::uint64_t>(result.audio_frames) + pending);
   }
   void Pcm(const LocalPcmBlock& block, std::int64_t first_ns) {
     Require(first_ns >= 0 && first_ns < MonitorMediaWriter::max_duration_ns &&
         block.rate >= 8000 && block.rate <= 48000 && (block.channels == 1 || block.channels == 2) &&
+        (!voice_memo || (block.rate == 44100 && block.channels == 1)) &&
         block.frames > 0 && block.frames <= block.rate && block.samples.size() == block.frames * block.channels &&
         (!input_rate || (input_rate == block.rate && input_channels == block.channels &&
                          result.first_audio_ns == first_ns)), MonitorMediaWriteFailure::input);
@@ -408,7 +425,7 @@ struct MonitorMediaWriter::Impl {
       AVChannelLayout input{}, mono{};
       av_channel_layout_default(&input, static_cast<int>(block.channels));
       av_channel_layout_default(&mono, 1);
-      const auto status = swr_alloc_set_opts2(&resampler, &mono, AV_SAMPLE_FMT_FLTP, 16000,
+      const auto status = swr_alloc_set_opts2(&resampler, &mono, AV_SAMPLE_FMT_FLTP, audio_rate,
           &input, AV_SAMPLE_FMT_S16, static_cast<int>(block.rate), 0, nullptr);
       av_channel_layout_uninit(&input);
       av_channel_layout_uninit(&mono);
@@ -421,7 +438,7 @@ struct MonitorMediaWriter::Impl {
       Require(filter_size == 32 && cutoff == 0, MonitorMediaWriteFailure::library);
       // Exact default calculation in FFmpeg 9.0.2 resample.c:resample_init.
       // Align filter length to two; 0 cutoff selects its native 0.97 default.
-      const auto length = static_cast<int>(std::ceil(filter_size / std::min(16000 * 0.97 / block.rate, 1.0)));
+      const auto length = static_cast<int>(std::ceil(filter_size / std::min(audio_rate * 0.97 / block.rate, 1.0)));
       resampler_reflection = ((length + 1) & ~1) / 2;
       input_rate = block.rate; input_channels = block.channels;
       result.first_audio_ns = first_ns;
@@ -498,6 +515,7 @@ struct MonitorMediaWriter::Impl {
         Require(stream_count == 1 || encoded_video == result.video_frames, MonitorMediaWriteFailure::codec);
         FlushPending();
         Require(pending_count == 0, MonitorMediaWriteFailure::codec);
+        if (voice_memo && fragment_packets) FlushMemo();
         Native(av_write_trailer(format));
         avio_flush(io);
         Check(io->error, MonitorMediaWriteFailure::io);

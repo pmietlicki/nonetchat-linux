@@ -12,7 +12,8 @@
 
 namespace nonet {
 
-enum class MonitorRecordingContainer { audio_m4a, audio_video_matroska };
+// Local codec IPC tags. Existing audio and video keep their assigned values.
+enum class MonitorRecordingContainer { audio_m4a = 0, audio_video_matroska = 1, voice_memo_m4a = 2 };
 
 // Linux counterpart of the Apple/Windows owned output. The caller supplies a
 // native-resolved support root and a locally admitted binding, never a peer URL.
