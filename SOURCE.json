@@ -16,8 +16,8 @@
       "transform": "copy"
     },
     "linux/flutter/generated_plugin_registrant.cc": {
-      "sha256": "cd471dd121e6a678ca81eeb037ee7b8d9b7739de2584fc2f244794dd9952e722",
-      "sourceSha256": "cd471dd121e6a678ca81eeb037ee7b8d9b7739de2584fc2f244794dd9952e722",
+      "sha256": "bd1a7b1d58ea553b35992f839d4b7f1454a1fb538703b7ac836f7679c6ef79a8",
+      "sourceSha256": "bd1a7b1d58ea553b35992f839d4b7f1454a1fb538703b7ac836f7679c6ef79a8",
       "transform": "copy"
     },
     "linux/flutter/generated_plugin_registrant.h": {
@@ -26,8 +26,8 @@
       "transform": "copy"
     },
     "linux/flutter/generated_plugins.cmake": {
-      "sha256": "f35b6f7a0351815f509d97a0643ab29121136bc56c1677845cbf13046ec97514",
-      "sourceSha256": "f35b6f7a0351815f509d97a0643ab29121136bc56c1677845cbf13046ec97514",
+      "sha256": "a930e4ce8117b04a1c45a62704276ad1fd31cd4ee4d2c7c3e45958a6c0835510",
+      "sourceSha256": "a930e4ce8117b04a1c45a62704276ad1fd31cd4ee4d2c7c3e45958a6c0835510",
       "transform": "copy"
     },
     "linux/native/local_monitor_pulse_server.h": {
@@ -473,6 +473,6 @@
   },
   "platform": "linux",
   "schema": 1,
-  "sourceRevision": "04653f2cf6c7c764320ac48d0407f56de51786e7",
-  "version": "0.5.5"
+  "sourceRevision": "14fb3528679663d74c635fcd1b12f9af0e578bf1",
+  "version": "0.6.0"
 }
